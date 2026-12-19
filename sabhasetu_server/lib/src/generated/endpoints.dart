@@ -18,6 +18,7 @@ import 'package:serverpod_auth_idp_server/serverpod_auth_idp_server.dart'
 import '../auth/email_idp_endpoint.dart' as _iuc1hd5t;
 import '../auth/jwt_refresh_endpoint.dart' as _inwq3ztq;
 import '../greetings/greeting_endpoint.dart' as _il624ik7;
+import '../rooms/room_endpoint.dart' as _idkvzxf4;
 
 class Endpoints extends _is.EndpointDispatch {
   @override
@@ -48,6 +49,12 @@ class Endpoints extends _is.EndpointDispatch {
         ..initialize(
           server,
           'greeting',
+          null,
+        ),
+      'room': _idkvzxf4.RoomEndpoint()
+        ..initialize(
+          server,
+          'room',
           null,
         ),
     };
@@ -367,6 +374,134 @@ class Endpoints extends _is.EndpointDispatch {
                     session,
                     params['name'],
                   ),
+        ),
+      },
+    );
+    connectors['room'] = _is.EndpointConnector(
+      name: 'room',
+      endpoint: endpoints['room']!,
+      methodConnectors: {
+        'languages': _is.MethodConnector(
+          name: 'languages',
+          params: {},
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['room'] as _idkvzxf4.RoomEndpoint)
+                  .languages(session),
+        ),
+        'createRoom': _is.MethodConnector(
+          name: 'createRoom',
+          params: {
+            'title': _is.ParameterDescription(
+              name: 'title',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'speakerLanguage': _is.ParameterDescription(
+              name: 'speakerLanguage',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['room'] as _idkvzxf4.RoomEndpoint).createRoom(
+                    session,
+                    params['title'],
+                    params['speakerLanguage'],
+                  ),
+        ),
+        'joinRoom': _is.MethodConnector(
+          name: 'joinRoom',
+          params: {
+            'code': _is.ParameterDescription(
+              name: 'code',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['room'] as _idkvzxf4.RoomEndpoint).joinRoom(
+                session,
+                params['code'],
+              ),
+        ),
+        'sendLine': _is.MethodConnector(
+          name: 'sendLine',
+          params: {
+            'code': _is.ParameterDescription(
+              name: 'code',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'text': _is.ParameterDescription(
+              name: 'text',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['room'] as _idkvzxf4.RoomEndpoint).sendLine(
+                session,
+                params['code'],
+                params['text'],
+              ),
+        ),
+        'endRoom': _is.MethodConnector(
+          name: 'endRoom',
+          params: {
+            'code': _is.ParameterDescription(
+              name: 'code',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['room'] as _idkvzxf4.RoomEndpoint).endRoom(
+                session,
+                params['code'],
+              ),
+        ),
+        'listen': _is.MethodStreamConnector(
+          name: 'listen',
+          params: {
+            'code': _is.ParameterDescription(
+              name: 'code',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'language': _is.ParameterDescription(
+              name: 'language',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          streamParams: {},
+          returnType: _is.MethodStreamReturnType.streamType,
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+                Map<String, Stream> streamParams,
+              ) => (endpoints['room'] as _idkvzxf4.RoomEndpoint).listen(
+                session,
+                params['code'],
+                params['language'],
+              ),
         ),
       },
     );

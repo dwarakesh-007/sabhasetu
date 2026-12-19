@@ -1,0 +1,59 @@
+import 'package:serverpod/serverpod.dart';
+
+/// Languages a listener can pick. Codes follow ISO 639-1.
+const supportedLanguages = {
+  'en': 'English',
+  'hi': 'Hindi',
+  'te': 'Telugu',
+  'ta': 'Tamil',
+  'kn': 'Kannada',
+  'ml': 'Malayalam',
+  'mr': 'Marathi',
+  'bn': 'Bengali',
+  'gu': 'Gujarati',
+  'pa': 'Punjabi',
+};
+
+/// Turns a caption line into the listener's language.
+///
+/// Results are cached per line and language, so a room with 200 listeners
+/// translates each line once per language, not once per listener.
+class Translator {
+  static final Map<String, String> _cache = {};
+
+  static Future<String> translate(
+    Session session, {
+    required String text,
+    required String from,
+    required String to,
+    required String cacheKey,
+  }) async {
+    if (from == to || text.trim().isEmpty) return text;
+
+    final key = '$cacheKey:$to';
+    final cached = _cache[key];
+    if (cached != null) return cached;
+
+    final result = await _provider(session, text: text, from: from, to: to);
+    _cache[key] = result;
+    if (_cache.length > 5000) _cache.remove(_cache.keys.first);
+    return result;
+  }
+
+  /// The translation provider. Until the Gnani key is set in
+  /// `config/passwords.yaml` as `gnaniApiKey`, lines pass through unchanged
+  /// with a language tag so the whole pipeline can be tested end to end.
+  static Future<String> _provider(
+    Session session, {
+    required String text,
+    required String from,
+    required String to,
+  }) async {
+    final key = session.passwords['gnaniApiKey'];
+    if (key == null || key.isEmpty) {
+      return '[$to] $text';
+    }
+    // Gnani call is wired in step 3.
+    return '[$to] $text';
+  }
+}

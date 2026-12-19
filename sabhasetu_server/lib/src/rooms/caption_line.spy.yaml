@@ -1,0 +1,13 @@
+### One line the speaker said, in the speaker's language.
+class: CaptionLine
+table: caption_line
+fields:
+  roomId: int
+  ### Order of the line inside the room, starting at 1.
+  seq: int
+  sourceLanguage: String
+  text: String
+  createdAt: DateTime
+indexes:
+  caption_line_room_idx:
+    fields: roomId, seq

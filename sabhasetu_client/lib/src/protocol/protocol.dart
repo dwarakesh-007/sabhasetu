@@ -17,7 +17,13 @@ import 'package:serverpod_auth_idp_client/serverpod_auth_idp_client.dart'
     as _iaic;
 import 'package:serverpod_client/serverpod_client.dart' as _isc;
 import 'greetings/greeting.dart' as _izw8z7ou;
+import 'rooms/caption.dart' as _ib8s9qfi;
+import 'rooms/caption_line.dart' as _iyl9f96q;
+import 'rooms/room.dart' as _ix383f3m;
 export 'greetings/greeting.dart';
+export 'rooms/caption.dart';
+export 'rooms/caption_line.dart';
+export 'rooms/room.dart';
 export 'client.dart';
 
 class Protocol extends _isc.SerializationManager
@@ -34,13 +40,25 @@ class Protocol extends _isc.SerializationManager
         this,
         types: const [
           _isc.getType<_izw8z7ou.Greeting>,
+          _isc.getType<_ib8s9qfi.Caption>,
+          _isc.getType<_iyl9f96q.CaptionLine>,
+          _isc.getType<_ix383f3m.Room>,
           _isc.getType<_izw8z7ou.Greeting?>,
+          _isc.getType<_ib8s9qfi.Caption?>,
+          _isc.getType<_iyl9f96q.CaptionLine?>,
+          _isc.getType<_ix383f3m.Room?>,
+          _isc.getType<Map<String, String>>,
         ],
         modules: const [
           _iaic.Protocol.new,
           _iacc.Protocol.new,
         ],
-        classNames: const ['Greeting'],
+        classNames: const [
+          'Greeting',
+          'Caption',
+          'CaptionLine',
+          'Room',
+        ],
       );
 
   static String? getClassNameFromObjectJson(dynamic data) =>
@@ -70,8 +88,32 @@ class Protocol extends _isc.SerializationManager
     if (t == _izw8z7ou.Greeting) {
       return _izw8z7ou.Greeting.fromJson(data) as T;
     }
+    if (t == _ib8s9qfi.Caption) {
+      return _ib8s9qfi.Caption.fromJson(data) as T;
+    }
+    if (t == _iyl9f96q.CaptionLine) {
+      return _iyl9f96q.CaptionLine.fromJson(data) as T;
+    }
+    if (t == _ix383f3m.Room) {
+      return _ix383f3m.Room.fromJson(data) as T;
+    }
     if (t == _isc.getType<_izw8z7ou.Greeting?>()) {
       return (data != null ? _izw8z7ou.Greeting.fromJson(data) : null) as T;
+    }
+    if (t == _isc.getType<_ib8s9qfi.Caption?>()) {
+      return (data != null ? _ib8s9qfi.Caption.fromJson(data) : null) as T;
+    }
+    if (t == _isc.getType<_iyl9f96q.CaptionLine?>()) {
+      return (data != null ? _iyl9f96q.CaptionLine.fromJson(data) : null) as T;
+    }
+    if (t == _isc.getType<_ix383f3m.Room?>()) {
+      return (data != null ? _ix383f3m.Room.fromJson(data) : null) as T;
+    }
+    if (t == Map<String, String>) {
+      return (data as Map).map(
+            (k, v) => MapEntry(deserialize<String>(k), deserialize<String>(v)),
+          )
+          as T;
     }
     final modules = deserializationMetadata.modulesForDeserialization(
       t,
@@ -89,6 +131,9 @@ class Protocol extends _isc.SerializationManager
   static String? getClassNameForType(Type type) {
     return switch (type) {
       _izw8z7ou.Greeting => 'Greeting',
+      _ib8s9qfi.Caption => 'Caption',
+      _iyl9f96q.CaptionLine => 'CaptionLine',
+      _ix383f3m.Room => 'Room',
       _ => null,
     };
   }
@@ -105,6 +150,12 @@ class Protocol extends _isc.SerializationManager
     switch (data) {
       case _izw8z7ou.Greeting():
         return 'Greeting';
+      case _ib8s9qfi.Caption():
+        return 'Caption';
+      case _iyl9f96q.CaptionLine():
+        return 'CaptionLine';
+      case _ix383f3m.Room():
+        return 'Room';
     }
     className = _iaic.Protocol().getClassNameForObject(data);
     if (className != null) {
@@ -129,6 +180,15 @@ class Protocol extends _isc.SerializationManager
     }
     if (dataClassName == 'Greeting') {
       return deserialize<_izw8z7ou.Greeting>(data['data']);
+    }
+    if (dataClassName == 'Caption') {
+      return deserialize<_ib8s9qfi.Caption>(data['data']);
+    }
+    if (dataClassName == 'CaptionLine') {
+      return deserialize<_iyl9f96q.CaptionLine>(data['data']);
+    }
+    if (dataClassName == 'Room') {
+      return deserialize<_ix383f3m.Room>(data['data']);
     }
     if (dataClassName.startsWith('serverpod_auth_idp.')) {
       return _iaic.Protocol().deserializeByClassName({

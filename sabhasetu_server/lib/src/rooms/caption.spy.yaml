@@ -1,0 +1,9 @@
+### A caption delivered to one listener, in the listener's language.
+class: Caption
+fields:
+  seq: int
+  language: String
+  text: String
+  ### The original line, so listeners can check it.
+  sourceText: String
+  createdAt: DateTime

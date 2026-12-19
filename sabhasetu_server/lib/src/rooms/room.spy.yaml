@@ -1,0 +1,16 @@
+### A live talk that listeners join with a 4-digit code.
+class: Room
+table: room
+fields:
+  ### 4-digit join code shown to the audience.
+  code: String
+  ### Title of the talk.
+  title: String
+  ### Language the speaker talks in, as a code like `en` or `te`.
+  speakerLanguage: String
+  ### Whether the room is still live.
+  active: bool
+  createdAt: DateTime
+indexes:
+  room_code_idx:
+    fields: code

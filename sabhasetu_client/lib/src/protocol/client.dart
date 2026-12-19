@@ -14,6 +14,10 @@ import 'dart:async' as _ida;
 import 'package:http/http.dart' as _i85jenna;
 import 'package:sabhasetu_client/src/protocol/greetings/greeting.dart'
     as _idt92wuy;
+import 'package:sabhasetu_client/src/protocol/rooms/caption.dart' as _idmj1fml;
+import 'package:sabhasetu_client/src/protocol/rooms/caption_line.dart'
+    as _ihod32yy;
+import 'package:sabhasetu_client/src/protocol/rooms/room.dart' as _icakngu7;
 import 'package:serverpod_auth_core_client/serverpod_auth_core_client.dart'
     as _iacc;
 import 'package:serverpod_auth_idp_client/serverpod_auth_idp_client.dart'
@@ -370,6 +374,84 @@ class EndpointGreeting extends _isc.EndpointRef {
       );
 }
 
+/// Live rooms: a speaker opens one, listeners join with its 4-digit code and
+/// receive every line the speaker says, in the language they picked.
+/// {@category Endpoint}
+class EndpointRoom extends _isc.EndpointRef {
+  EndpointRoom(_isc.EndpointCaller caller) : super(caller);
+
+  @override
+  String get name => 'room';
+
+  /// Languages listeners can choose, as code -> display name.
+  _ida.Future<Map<String, String>> languages() =>
+      caller.callServerEndpoint<Map<String, String>>(
+        'room',
+        'languages',
+        {},
+      );
+
+  /// Opens a new live room and returns it with a fresh join code.
+  _ida.Future<_icakngu7.Room> createRoom(
+    String title,
+    String speakerLanguage,
+  ) => caller.callServerEndpoint<_icakngu7.Room>(
+    'room',
+    'createRoom',
+    {
+      'title': title,
+      'speakerLanguage': speakerLanguage,
+    },
+  );
+
+  /// Finds a live room by its join code, or returns null.
+  _ida.Future<_icakngu7.Room?> joinRoom(String code) =>
+      caller.callServerEndpoint<_icakngu7.Room?>(
+        'room',
+        'joinRoom',
+        {'code': code},
+      );
+
+  /// Adds one line the speaker said and pushes it to every listener.
+  _ida.Future<_ihod32yy.CaptionLine> sendLine(
+    String code,
+    String text,
+  ) => caller.callServerEndpoint<_ihod32yy.CaptionLine>(
+    'room',
+    'sendLine',
+    {
+      'code': code,
+      'text': text,
+    },
+  );
+
+  /// Closes the room. Listeners stop receiving lines.
+  _ida.Future<void> endRoom(String code) => caller.callServerEndpoint<void>(
+    'room',
+    'endRoom',
+    {'code': code},
+  );
+
+  /// Streams captions for a room in [language]. Sends the last 20 lines
+  /// first, so someone who joins late can catch up.
+  _ida.Stream<_idmj1fml.Caption> listen(
+    String code,
+    String language,
+  ) =>
+      caller.callStreamingServerEndpoint<
+        _ida.Stream<_idmj1fml.Caption>,
+        _idmj1fml.Caption
+      >(
+        'room',
+        'listen',
+        {
+          'code': code,
+          'language': language,
+        },
+        {},
+      );
+}
+
 class Modules {
   Modules(Client client) : _client = client;
 
@@ -414,6 +496,8 @@ class Client extends _isc.ServerpodClientShared {
 
   late final EndpointGreeting greeting = EndpointGreeting(this);
 
+  late final EndpointRoom room = EndpointRoom(this);
+
   late final Modules modules = Modules(this);
 
   @override
@@ -421,6 +505,7 @@ class Client extends _isc.ServerpodClientShared {
     'emailIdp': emailIdp,
     'jwtRefresh': jwtRefresh,
     'greeting': greeting,
+    'room': room,
   };
 
   @override
