@@ -83,14 +83,24 @@ class PageBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The scroll area spans the whole window, so the scrollbar sits at the
+    // window edge, not beside the centred column.
     return SafeArea(
-      child: Center(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: maxWidth),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
-            shrinkWrap: true,
-            children: children,
+      child: LayoutBuilder(
+        builder: (context, box) => SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: box.maxHeight - 48),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: maxWidth),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: children,
+                ),
+              ),
+            ),
           ),
         ),
       ),

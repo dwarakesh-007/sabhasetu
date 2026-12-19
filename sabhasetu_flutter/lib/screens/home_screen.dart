@@ -89,7 +89,7 @@ class HomeScreen extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           Card(
-            color: theme.colorScheme.tertiaryContainer,
+            color: const Color(0xFFE8F5E9),
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Row(
@@ -97,7 +97,7 @@ class HomeScreen extends StatelessWidget {
                 children: [
                   Icon(
                     Icons.eco,
-                    color: theme.colorScheme.onTertiaryContainer,
+                    color: const Color(0xFF1B5E20),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -105,7 +105,7 @@ class HomeScreen extends StatelessWidget {
                       'SDG 12: no interpreter booths, headsets or printed '
                       'handouts. One phone per person is all it takes.',
                       style: TextStyle(
-                        color: theme.colorScheme.onTertiaryContainer,
+                        color: const Color(0xFF1B5E20),
                       ),
                     ),
                   ),
