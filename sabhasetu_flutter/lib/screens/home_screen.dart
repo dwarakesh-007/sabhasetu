@@ -33,9 +33,37 @@ class HomeScreen extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(height: 32),
+          const SizedBox(height: 24),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Farm seminars get lost in translation',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Students, agri officers and experts visit villages to '
+                    'teach better farming. But farmers speak many languages '
+                    'and many cannot read handouts, so most of the advice '
+                    'is lost. SabhaSetu lets every farmer hear the seminar '
+                    'live in their own language.',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 24),
           Text(
-            'How are you joining?',
+            'Who are you?',
             textAlign: TextAlign.center,
             style: theme.textTheme.titleLarge?.copyWith(
               fontWeight: FontWeight.w700,
@@ -43,22 +71,22 @@ class HomeScreen extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           _RoleCard(
-            icon: Icons.headphones,
-            title: "I'm a listener",
+            icon: Icons.agriculture,
+            title: "I'm a farmer",
             body:
-                'Join a talk with its code and follow it in your '
-                'language, as text or spoken aloud.',
+                'Join the seminar with its code. Hear it in your own '
+                'language, ask questions and take a quick quiz.',
             onTap: () => Navigator.of(
               context,
             ).push(MaterialPageRoute(builder: (_) => const JoinScreen())),
           ),
           const SizedBox(height: 12),
           _RoleCard(
-            icon: Icons.record_voice_over,
-            title: "I'm the speaker",
+            icon: Icons.school,
+            title: "I'm the expert or volunteer",
             body:
-                'Start a talk, share the code, and speak. Everyone '
-                'gets you in their own language.',
+                'Run a farm seminar. Speak in your language and every '
+                'farmer hears you in theirs.',
             onTap: () => Navigator.of(
               context,
             ).push(MaterialPageRoute(builder: (_) => const StartScreen())),
@@ -73,8 +101,8 @@ class HomeScreen extends StatelessWidget {
           const SizedBox(height: 12),
           const _Step(
             n: 1,
-            title: 'The speaker talks',
-            body: 'Into a phone or laptop mic, or by typing.',
+            title: 'The expert talks',
+            body: 'About soil, water, pests or schemes, into a phone mic.',
           ),
           const _Step(
             n: 2,
@@ -83,9 +111,10 @@ class HomeScreen extends StatelessWidget {
           ),
           const _Step(
             n: 3,
-            title: 'Everyone gets their language',
+            title: 'Every farmer hears their language',
             body:
-                'Each listener hears it aloud and reads it, in their own language.',
+                'Read aloud in Telugu, Hindi, Tamil and more, so reading '
+                'is not needed.',
           ),
           const SizedBox(height: 20),
           Card(
@@ -102,8 +131,9 @@ class HomeScreen extends StatelessWidget {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      'SDG 12: no interpreter booths, headsets or printed '
-                      'handouts. One phone per person is all it takes.',
+                      'SDG 12: farmers who understand the advice use '
+                      'fertiliser, pesticide and water responsibly. No '
+                      'interpreters or printed handouts needed.',
                       style: TextStyle(
                         color: const Color(0xFF1B5E20),
                       ),

@@ -67,7 +67,7 @@ class _JoinScreenState extends State<JoinScreen> {
       final room = await client.room.joinRoom(_code.text.trim());
       if (!mounted) return;
       if (room == null) {
-        setState(() => _error = 'No live talk with code ${_code.text}.');
+        setState(() => _error = 'No live seminar with code ${_code.text}.');
         return;
       }
       await Navigator.of(context).pushReplacement(
@@ -90,7 +90,7 @@ class _JoinScreenState extends State<JoinScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Join a talk')),
+      appBar: AppBar(title: const Text('Join a seminar')),
       body: PageBody(
         children: [
           const _HeaderIcon(Icons.headphones),
@@ -143,7 +143,7 @@ class _JoinScreenState extends State<JoinScreen> {
           FilledButton.icon(
             onPressed: _busy || _code.text.length != 4 ? null : _join,
             icon: const Icon(Icons.login),
-            label: Text(_busy ? 'Joining...' : 'Join talk'),
+            label: Text(_busy ? 'Joining...' : 'Join seminar'),
           ),
           ErrorText(_error),
         ],

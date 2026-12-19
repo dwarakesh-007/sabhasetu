@@ -12,6 +12,8 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'package:sabhasetu_server/src/generated/rooms/caption.dart' as _iyflg9cp;
+import 'package:sabhasetu_server/src/generated/rooms/quiz_question.dart'
+    as _i80x5mmy;
 import 'package:serverpod/protocol.dart' as _isp;
 import 'package:serverpod/serverpod.dart' as _is;
 import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart'
@@ -23,6 +25,8 @@ import 'rooms/caption.dart' as _ib8s9qfi;
 import 'rooms/caption_line.dart' as _iyl9f96q;
 import 'rooms/participant.dart' as _iz7iy81t;
 import 'rooms/question.dart' as _ikzyj19i;
+import 'rooms/quiz_question.dart' as _is6wm4t8;
+import 'rooms/quiz_stats.dart' as _iqqqyv56;
 import 'rooms/reaction.dart' as _iv234878;
 import 'rooms/room.dart' as _ix383f3m;
 import 'rooms/roster.dart' as _ijbvo85z;
@@ -31,6 +35,8 @@ export 'rooms/caption.dart';
 export 'rooms/caption_line.dart';
 export 'rooms/participant.dart';
 export 'rooms/question.dart';
+export 'rooms/quiz_question.dart';
+export 'rooms/quiz_stats.dart';
 export 'rooms/reaction.dart';
 export 'rooms/room.dart';
 export 'rooms/roster.dart';
@@ -53,6 +59,8 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_iyl9f96q.CaptionLine>,
           _is.getType<_iz7iy81t.Participant>,
           _is.getType<_ikzyj19i.Question>,
+          _is.getType<_is6wm4t8.QuizQuestion>,
+          _is.getType<_iqqqyv56.QuizStats>,
           _is.getType<_iv234878.Reaction>,
           _is.getType<_ix383f3m.Room>,
           _is.getType<_ijbvo85z.Roster>,
@@ -61,12 +69,16 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_iyl9f96q.CaptionLine?>,
           _is.getType<_iz7iy81t.Participant?>,
           _is.getType<_ikzyj19i.Question?>,
+          _is.getType<_is6wm4t8.QuizQuestion?>,
+          _is.getType<_iqqqyv56.QuizStats?>,
           _is.getType<_iv234878.Reaction?>,
           _is.getType<_ix383f3m.Room?>,
           _is.getType<_ijbvo85z.Roster?>,
+          _is.getType<List<String>>,
           _is.getType<List<_iz7iy81t.Participant>>,
           _is.getType<Map<String, String>>,
           _is.getType<List<_iyflg9cp.Caption>>,
+          _is.getType<List<_i80x5mmy.QuizQuestion>>,
         ],
         modules: const [
           _iais.Protocol.new,
@@ -79,6 +91,8 @@ class Protocol extends _is.DatabaseSerializationManager
           'CaptionLine',
           'Participant',
           'Question',
+          'QuizQuestion',
+          'QuizStats',
           'Reaction',
           'Room',
           'Roster',
@@ -262,6 +276,12 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _ikzyj19i.Question) {
       return _ikzyj19i.Question.fromJson(data) as T;
     }
+    if (t == _is6wm4t8.QuizQuestion) {
+      return _is6wm4t8.QuizQuestion.fromJson(data) as T;
+    }
+    if (t == _iqqqyv56.QuizStats) {
+      return _iqqqyv56.QuizStats.fromJson(data) as T;
+    }
     if (t == _iv234878.Reaction) {
       return _iv234878.Reaction.fromJson(data) as T;
     }
@@ -286,6 +306,12 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _is.getType<_ikzyj19i.Question?>()) {
       return (data != null ? _ikzyj19i.Question.fromJson(data) : null) as T;
     }
+    if (t == _is.getType<_is6wm4t8.QuizQuestion?>()) {
+      return (data != null ? _is6wm4t8.QuizQuestion.fromJson(data) : null) as T;
+    }
+    if (t == _is.getType<_iqqqyv56.QuizStats?>()) {
+      return (data != null ? _iqqqyv56.QuizStats.fromJson(data) : null) as T;
+    }
     if (t == _is.getType<_iv234878.Reaction?>()) {
       return (data != null ? _iv234878.Reaction.fromJson(data) : null) as T;
     }
@@ -294,6 +320,9 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (t == _is.getType<_ijbvo85z.Roster?>()) {
       return (data != null ? _ijbvo85z.Roster.fromJson(data) : null) as T;
+    }
+    if (t == List<String>) {
+      return (data as List).map((e) => deserialize<String>(e)).toList() as T;
     }
     if (t == List<_iz7iy81t.Participant>) {
       return (data as List)
@@ -310,6 +339,12 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == List<_iyflg9cp.Caption>) {
       return (data as List)
               .map((e) => deserialize<_iyflg9cp.Caption>(e))
+              .toList()
+          as T;
+    }
+    if (t == List<_i80x5mmy.QuizQuestion>) {
+      return (data as List)
+              .map((e) => deserialize<_i80x5mmy.QuizQuestion>(e))
               .toList()
           as T;
     }
@@ -333,6 +368,8 @@ class Protocol extends _is.DatabaseSerializationManager
       _iyl9f96q.CaptionLine => 'CaptionLine',
       _iz7iy81t.Participant => 'Participant',
       _ikzyj19i.Question => 'Question',
+      _is6wm4t8.QuizQuestion => 'QuizQuestion',
+      _iqqqyv56.QuizStats => 'QuizStats',
       _iv234878.Reaction => 'Reaction',
       _ix383f3m.Room => 'Room',
       _ijbvo85z.Roster => 'Roster',
@@ -360,6 +397,10 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'Participant';
       case _ikzyj19i.Question():
         return 'Question';
+      case _is6wm4t8.QuizQuestion():
+        return 'QuizQuestion';
+      case _iqqqyv56.QuizStats():
+        return 'QuizStats';
       case _iv234878.Reaction():
         return 'Reaction';
       case _ix383f3m.Room():
@@ -406,6 +447,12 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (dataClassName == 'Question') {
       return deserialize<_ikzyj19i.Question>(data['data']);
+    }
+    if (dataClassName == 'QuizQuestion') {
+      return deserialize<_is6wm4t8.QuizQuestion>(data['data']);
+    }
+    if (dataClassName == 'QuizStats') {
+      return deserialize<_iqqqyv56.QuizStats>(data['data']);
     }
     if (dataClassName == 'Reaction') {
       return deserialize<_iv234878.Reaction>(data['data']);

@@ -18,8 +18,10 @@ class ImpactCard extends StatefulWidget {
     required this.peakListeners,
     required this.languages,
     required this.words,
+    this.quiz,
     this.textColor,
   });
+  final QuizStats? quiz;
   final DateTime startedAt;
   final String speakerLanguage;
   final int peakListeners;
@@ -115,12 +117,31 @@ class _ImpactCardState extends State<ImpactCard> {
           const SizedBox(height: 10),
           Row(
             children: [
-              stat('${widget.peakListeners}', 'listeners'),
+              stat('${widget.peakListeners}', 'farmers reached'),
               stat('${widget.languages.length}', 'languages'),
               stat(hours.toStringAsFixed(1), 'interpreter-hours saved'),
               stat('$pages', 'printed pages saved'),
             ],
           ),
+          if ((widget.quiz?.taken ?? 0) > 0) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                const Icon(Icons.quiz, size: 16, color: Color(0xFF2E7D32)),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    '${widget.quiz!.taken} farmers took the quiz · average '
+                    'score ${widget.quiz!.averagePercent.round()}%',
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: const Color(0xFF1B5E20),
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
           if (foreign == 0 && widget.peakListeners == 0)
             Padding(
               padding: const EdgeInsets.only(top: 8),

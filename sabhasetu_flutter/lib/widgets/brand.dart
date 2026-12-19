@@ -215,7 +215,7 @@ class BrandHeader extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(
-          subtitle ?? 'Every talk, in your language, live.',
+          subtitle ?? 'Farm seminars, in every farmer\'s language, live.',
           textAlign: TextAlign.center,
           style: theme.textTheme.bodyLarge?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,

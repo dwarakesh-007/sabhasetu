@@ -59,6 +59,20 @@ class _SpeakerScreenState extends State<SpeakerScreen> {
   /// Listener questions, newest first.
   final _questions = <Question>[];
   StreamSubscription<Question>? _qSub;
+  StreamSubscription<QuizStats>? _quizSub;
+  QuizStats? _quizStats;
+
+  void _listenQuiz() {
+    _quizSub?.cancel();
+    _quizSub = client.room.quizStats(widget.room.code).listen(
+      (q) {
+        if (mounted) setState(() => _quizStats = q);
+      },
+      onError: (_) => Future.delayed(const Duration(seconds: 3), () {
+        if (mounted) _listenQuiz();
+      }),
+    );
+  }
 
   void _listenQuestions() {
     _qSub?.cancel();
@@ -78,6 +92,7 @@ class _SpeakerScreenState extends State<SpeakerScreen> {
     super.initState();
     _presence; // Join the people list now.
     _listenQuestions();
+    _listenQuiz();
     client.room
         .voiceEnabled()
         .then((v) {
@@ -92,6 +107,7 @@ class _SpeakerScreenState extends State<SpeakerScreen> {
   @override
   void dispose() {
     _qSub?.cancel();
+    _quizSub?.cancel();
     _presence.close();
     _mic.dispose();
     super.dispose();
@@ -160,7 +176,7 @@ class _SpeakerScreenState extends State<SpeakerScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('End this talk?'),
+        title: const Text('End this seminar?'),
         content: const Text(
           'Listeners will stop getting new lines. This cannot be undone.',
         ),
@@ -171,7 +187,7 @@ class _SpeakerScreenState extends State<SpeakerScreen> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('End talk'),
+            child: const Text('End seminar'),
           ),
         ],
       ),
@@ -212,6 +228,7 @@ class _SpeakerScreenState extends State<SpeakerScreen> {
             peakListeners: _peak,
             languages: _langs,
             words: wordCount(_sent),
+            quiz: _quizStats,
           ),
         ),
         if (_questions.isNotEmpty) _questionBanner(context),
@@ -245,7 +262,7 @@ class _SpeakerScreenState extends State<SpeakerScreen> {
             child: OutlinedButton.icon(
               onPressed: _end,
               icon: const Icon(Icons.stop_circle_outlined),
-              label: const Text('End talk'),
+              label: const Text('End seminar'),
             ),
           ),
         ],

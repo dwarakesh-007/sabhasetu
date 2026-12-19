@@ -138,6 +138,38 @@ class Gnani {
     return (content as String? ?? '').trim();
   });
 
+  /// One chat completion with Evon: [system] instructions, [user] text.
+  static Future<String> chat(
+    Session session,
+    String system,
+    String user, {
+    int maxTokens = 800,
+  }) => _serial(() async {
+    final response = await http
+        .post(
+          Uri.parse('$_host/v1/chat/completions'),
+          headers: {
+            ..._headers(session),
+            'Content-Type': 'application/json',
+          },
+          body: jsonEncode({
+            'model': 'evon-v3.5',
+            'temperature': 0.3,
+            'max_tokens': maxTokens,
+            'reasoning_effort': 'none',
+            'messages': [
+              {'role': 'system', 'content': system},
+              {'role': 'user', 'content': user},
+            ],
+          }),
+        )
+        .timeout(const Duration(seconds: 45));
+    final body = _json(response, 'chat');
+    final choices = body['choices'] as List?;
+    final content = (choices?.first as Map?)?['message']?['content'];
+    return (content as String? ?? '').trim();
+  });
+
   /// Summarises a talk transcript into short points in [language].
   static Future<String> summarize(
     Session session,

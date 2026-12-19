@@ -19,6 +19,10 @@ import 'package:sabhasetu_client/src/protocol/rooms/caption.dart' as _idmj1fml;
 import 'package:sabhasetu_client/src/protocol/rooms/caption_line.dart'
     as _ihod32yy;
 import 'package:sabhasetu_client/src/protocol/rooms/question.dart' as _irnkrccg;
+import 'package:sabhasetu_client/src/protocol/rooms/quiz_question.dart'
+    as _ir1kx2h2;
+import 'package:sabhasetu_client/src/protocol/rooms/quiz_stats.dart'
+    as _i2ffj74j;
 import 'package:sabhasetu_client/src/protocol/rooms/reaction.dart' as _ii7ktcr2;
 import 'package:sabhasetu_client/src/protocol/rooms/room.dart' as _icakngu7;
 import 'package:sabhasetu_client/src/protocol/rooms/roster.dart' as _i2c9ufxq;
@@ -605,6 +609,62 @@ class EndpointRoom extends _isc.EndpointRef {
     'summary',
     {
       'code': code,
+      'language': language,
+    },
+  );
+
+  /// Three simple multiple-choice questions about the seminar so far, in
+  /// [language]. Everyone gets the same questions and answers.
+  _ida.Future<List<_ir1kx2h2.QuizQuestion>> quiz(
+    String code,
+    String language,
+  ) => caller.callServerEndpoint<List<_ir1kx2h2.QuizQuestion>>(
+    'room',
+    'quiz',
+    {
+      'code': code,
+      'language': language,
+    },
+  );
+
+  /// Saves one farmer's quiz score and tells the expert the new average.
+  _ida.Future<void> submitQuiz(
+    String code,
+    String id,
+    int correct,
+    int total,
+  ) => caller.callServerEndpoint<void>(
+    'room',
+    'submitQuiz',
+    {
+      'code': code,
+      'id': id,
+      'correct': correct,
+      'total': total,
+    },
+  );
+
+  /// Streams quiz results for the expert as farmers finish.
+  _ida.Stream<_i2ffj74j.QuizStats> quizStats(String code) =>
+      caller.callStreamingServerEndpoint<
+        _ida.Stream<_i2ffj74j.QuizStats>,
+        _i2ffj74j.QuizStats
+      >(
+        'room',
+        'quizStats',
+        {'code': code},
+        {},
+      );
+
+  /// Reads a short quiz text aloud in [language], as MP3 bytes.
+  _ida.Future<_idt.ByteData> speakText(
+    String text,
+    String language,
+  ) => caller.callServerEndpoint<_idt.ByteData>(
+    'room',
+    'speakText',
+    {
+      'text': text,
       'language': language,
     },
   );

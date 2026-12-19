@@ -10,6 +10,7 @@ import '../voice/audio_queue.dart';
 import '../widgets/brand.dart';
 import '../widgets/ask_sheet.dart';
 import '../widgets/people.dart';
+import '../widgets/quiz_sheet.dart';
 import '../widgets/reactions.dart';
 import '../widgets/transcript_sheet.dart';
 
@@ -243,6 +244,17 @@ class _ListenerScreenState extends State<ListenerScreen> {
     languageName: widget.languageName,
   );
 
+  void _openQuiz() {
+    _audio.clear();
+    showQuiz(
+      context,
+      code: widget.room.code,
+      language: widget.language,
+      languageName: widget.languageName,
+      voice: _voice,
+    );
+  }
+
   Widget _actionBar(ThemeData theme) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -264,14 +276,31 @@ class _ListenerScreenState extends State<ListenerScreen> {
               icon: const Icon(Icons.live_help_outlined),
               label: const Text('Ask'),
             ),
-          if (_link == _Link.ended)
+          if (_link != _Link.ended && _captions.length >= 3) ...[
+            const SizedBox(width: 8),
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 54)),
+              onPressed: _openQuiz,
+              icon: const Icon(Icons.quiz_outlined),
+              label: const Text('Quiz'),
+            ),
+          ],
+          if (_link == _Link.ended) ...[
             Expanded(
               child: FilledButton.icon(
-                onPressed: _openNotes,
-                icon: const Icon(Icons.description_outlined),
-                label: const Text('Get talk notes and summary'),
+                onPressed: _openQuiz,
+                icon: const Icon(Icons.quiz),
+                label: const Text('Take the quiz'),
               ),
             ),
+            const SizedBox(width: 8),
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 54)),
+              onPressed: _openNotes,
+              icon: const Icon(Icons.description_outlined),
+              label: const Text('Notes'),
+            ),
+          ],
         ],
       ),
     );
@@ -299,7 +328,7 @@ class _ListenerScreenState extends State<ListenerScreen> {
       ),
       _Link.ended => (
         Icons.check_circle_outline,
-        'The talk has ended. Thanks for listening.',
+        'The seminar has ended. Take the quiz below!',
         theme.colorScheme.tertiaryContainer,
         theme.colorScheme.onTertiaryContainer,
       ),

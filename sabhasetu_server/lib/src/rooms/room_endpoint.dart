@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:async';
 import 'dart:math';
 import 'dart:typed_data';
@@ -27,6 +28,16 @@ class RoomEndpoint extends Endpoint {
   /// Questions asked in each room, newest last.
   static final _questions = <String, List<Question>>{};
   static int _questionId = 0;
+
+  /// Quizzes per room id, line count and language.
+  static final _quizzes = <String, Future<List<QuizQuestion>>>{};
+
+  /// Quiz scores per room code, by participant id, as a 0-1 fraction.
+  static final _scores = <String, Map<String, double>>{};
+  static String _quizChannel(String code) => 'quiz-$code';
+
+  /// Spoken quiz text, by language and text.
+  static final _spoken = <String, Future<Uint8List>>{};
 
   /// Summaries per room id and language.
   static final _summaries = <String, Future<String>>{};
@@ -350,6 +361,167 @@ class RoomEndpoint extends Endpoint {
       _summaries.remove(key);
       throw e;
     });
+  }
+
+  /// Three simple multiple-choice questions about the seminar so far, in
+  /// [language]. Everyone gets the same questions and answers.
+  Future<List<QuizQuestion>> quiz(
+    Session session,
+    String code,
+    String language,
+  ) async {
+    _checkLanguage(language);
+    final room = await _anyRoom(session, code);
+    final lines = await CaptionLine.db.find(
+      session,
+      where: (t) => t.roomId.equals(room.id!),
+      orderBy: (t) => t.seq,
+    );
+    if (lines.isEmpty) return [];
+    if (!Gnani.isConfigured(session)) {
+      throw Exception('Voice is not set up on this server yet.');
+    }
+    final base = '${room.id}:${lines.length}';
+    final english = _quizzes['$base:en'] ??= _makeQuiz(
+      session,
+      lines.map((l) => l.text).join('\n'),
+    )..catchError((Object _) {
+        _quizzes.remove('$base:en');
+        return <QuizQuestion>[];
+      });
+    if (language == 'en') return english;
+    final key = '$base:$language';
+    return _quizzes[key] ??= () async {
+      final quiz = await english;
+      final name = supportedLanguages[language] ?? language;
+      final raw = await Gnani.chat(
+        session,
+        'Translate every "question" and "options" string in this JSON into '
+            '$name, in $name script, in simple words a farmer understands. '
+            'Keep the JSON structure and "answer" numbers exactly. Output '
+            'only the JSON.',
+        jsonEncode([for (final q in quiz) q.toJson()]),
+        maxTokens: 1200,
+      );
+      final translated = _parseQuiz(raw);
+      // Fall back to English if the translation lost its shape.
+      return translated.length == quiz.length ? translated : quiz;
+    }()
+      ..catchError((Object _) {
+        _quizzes.remove(key);
+        return <QuizQuestion>[];
+      });
+  }
+
+  static Future<List<QuizQuestion>> _makeQuiz(
+    Session session,
+    String transcript,
+  ) async {
+    final raw = await Gnani.chat(
+      session,
+      'You write a short quiz for farmers who just attended a seminar. '
+          'Write 3 multiple-choice questions in simple English about the '
+          'most useful advice in the transcript. Each has 3 short options. '
+          'Exactly one option is true according to the transcript; the '
+          'other two must be clearly wrong. Never use "according to the '
+          'transcript" in a question. Output only JSON: a list of '
+          '{"question": string, "options": [string, string, string], '
+          '"answer": index of the right option}.',
+      transcript,
+    );
+    final quiz = _parseQuiz(raw);
+    if (quiz.isEmpty) throw Exception('Could not make a quiz, try again.');
+    // Models tend to put the right answer first; shuffle so it moves around.
+    final random = Random(transcript.hashCode);
+    return [
+      for (final q in quiz)
+        () {
+          final order = List.generate(q.options.length, (i) => i)
+            ..shuffle(random);
+          return QuizQuestion(
+            question: q.question,
+            options: [for (final i in order) q.options[i]],
+            answer: order.indexOf(q.answer),
+          );
+        }(),
+    ];
+  }
+
+  static List<QuizQuestion> _parseQuiz(String raw) {
+    final start = raw.indexOf('[');
+    final end = raw.lastIndexOf(']');
+    if (start < 0 || end <= start) return [];
+    try {
+      final list = jsonDecode(raw.substring(start, end + 1)) as List;
+      return [
+        for (final item in list.cast<Map<String, dynamic>>())
+          if ((item['options'] as List?)?.length case final n? when n >= 2)
+            QuizQuestion(
+              question: '${item['question']}',
+              options: [for (final o in item['options'] as List) '$o'],
+              answer: ((item['answer'] as num?)?.toInt() ?? 0).clamp(0, n - 1),
+            ),
+      ];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  /// Saves one farmer's quiz score and tells the expert the new average.
+  Future<void> submitQuiz(
+    Session session,
+    String code,
+    String id,
+    int correct,
+    int total,
+  ) async {
+    if (total <= 0) return;
+    final scores = _scores[code] ??= {};
+    scores[id] = (correct / total).clamp(0, 1).toDouble();
+    await session.messages.postMessage(_quizChannel(code), _stats(code));
+  }
+
+  static QuizStats _stats(String code) {
+    final scores = _scores[code]?.values ?? const <double>[];
+    return QuizStats(
+      taken: scores.length,
+      averagePercent: scores.isEmpty
+          ? 0
+          : scores.reduce((a, b) => a + b) / scores.length * 100,
+    );
+  }
+
+  /// Streams quiz results for the expert as farmers finish.
+  Stream<QuizStats> quizStats(Session session, String code) async* {
+    final live = session.messages.createStream<QuizStats>(_quizChannel(code));
+    yield _stats(code);
+    await for (final s in live) {
+      yield s;
+    }
+  }
+
+  /// Reads a short quiz text aloud in [language], as MP3 bytes.
+  Future<ByteData> speakText(
+    Session session,
+    String text,
+    String language,
+  ) async {
+    _checkLanguage(language);
+    if (!Gnani.isConfigured(session)) {
+      throw Exception('Voice is not set up on this server yet.');
+    }
+    final clean = text.trim();
+    if (clean.isEmpty || clean.length > 400) {
+      throw ArgumentError('Text must be 1 to 400 characters.');
+    }
+    final key = '$language:$clean';
+    final audio = _spoken[key] ??= Gnani.speak(session, clean, language)
+      ..catchError((Object _) {
+        _spoken.remove(key);
+        return Uint8List(0);
+      });
+    if (_spoken.length > 300) _spoken.remove(_spoken.keys.first);
+    return ByteData.sublistView(await audio);
   }
 
   /// The latest room with [code], live or ended.

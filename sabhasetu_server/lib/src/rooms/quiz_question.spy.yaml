@@ -1,0 +1,7 @@
+### One multiple-choice question about the seminar.
+class: QuizQuestion
+fields:
+  question: String
+  options: List<String>
+  ### Index of the right option.
+  answer: int

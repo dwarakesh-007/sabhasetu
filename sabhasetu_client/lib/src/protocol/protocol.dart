@@ -12,6 +12,8 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'package:sabhasetu_client/src/protocol/rooms/caption.dart' as _idmj1fml;
+import 'package:sabhasetu_client/src/protocol/rooms/quiz_question.dart'
+    as _ir1kx2h2;
 import 'package:serverpod_auth_core_client/serverpod_auth_core_client.dart'
     as _iacc;
 import 'package:serverpod_auth_idp_client/serverpod_auth_idp_client.dart'
@@ -22,6 +24,8 @@ import 'rooms/caption.dart' as _ib8s9qfi;
 import 'rooms/caption_line.dart' as _iyl9f96q;
 import 'rooms/participant.dart' as _iz7iy81t;
 import 'rooms/question.dart' as _ikzyj19i;
+import 'rooms/quiz_question.dart' as _is6wm4t8;
+import 'rooms/quiz_stats.dart' as _iqqqyv56;
 import 'rooms/reaction.dart' as _iv234878;
 import 'rooms/room.dart' as _ix383f3m;
 import 'rooms/roster.dart' as _ijbvo85z;
@@ -30,6 +34,8 @@ export 'rooms/caption.dart';
 export 'rooms/caption_line.dart';
 export 'rooms/participant.dart';
 export 'rooms/question.dart';
+export 'rooms/quiz_question.dart';
+export 'rooms/quiz_stats.dart';
 export 'rooms/reaction.dart';
 export 'rooms/room.dart';
 export 'rooms/roster.dart';
@@ -53,6 +59,8 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_iyl9f96q.CaptionLine>,
           _isc.getType<_iz7iy81t.Participant>,
           _isc.getType<_ikzyj19i.Question>,
+          _isc.getType<_is6wm4t8.QuizQuestion>,
+          _isc.getType<_iqqqyv56.QuizStats>,
           _isc.getType<_iv234878.Reaction>,
           _isc.getType<_ix383f3m.Room>,
           _isc.getType<_ijbvo85z.Roster>,
@@ -61,12 +69,16 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_iyl9f96q.CaptionLine?>,
           _isc.getType<_iz7iy81t.Participant?>,
           _isc.getType<_ikzyj19i.Question?>,
+          _isc.getType<_is6wm4t8.QuizQuestion?>,
+          _isc.getType<_iqqqyv56.QuizStats?>,
           _isc.getType<_iv234878.Reaction?>,
           _isc.getType<_ix383f3m.Room?>,
           _isc.getType<_ijbvo85z.Roster?>,
+          _isc.getType<List<String>>,
           _isc.getType<List<_iz7iy81t.Participant>>,
           _isc.getType<Map<String, String>>,
           _isc.getType<List<_idmj1fml.Caption>>,
+          _isc.getType<List<_ir1kx2h2.QuizQuestion>>,
         ],
         modules: const [
           _iaic.Protocol.new,
@@ -78,6 +90,8 @@ class Protocol extends _isc.SerializationManager
           'CaptionLine',
           'Participant',
           'Question',
+          'QuizQuestion',
+          'QuizStats',
           'Reaction',
           'Room',
           'Roster',
@@ -123,6 +137,12 @@ class Protocol extends _isc.SerializationManager
     if (t == _ikzyj19i.Question) {
       return _ikzyj19i.Question.fromJson(data) as T;
     }
+    if (t == _is6wm4t8.QuizQuestion) {
+      return _is6wm4t8.QuizQuestion.fromJson(data) as T;
+    }
+    if (t == _iqqqyv56.QuizStats) {
+      return _iqqqyv56.QuizStats.fromJson(data) as T;
+    }
     if (t == _iv234878.Reaction) {
       return _iv234878.Reaction.fromJson(data) as T;
     }
@@ -147,6 +167,12 @@ class Protocol extends _isc.SerializationManager
     if (t == _isc.getType<_ikzyj19i.Question?>()) {
       return (data != null ? _ikzyj19i.Question.fromJson(data) : null) as T;
     }
+    if (t == _isc.getType<_is6wm4t8.QuizQuestion?>()) {
+      return (data != null ? _is6wm4t8.QuizQuestion.fromJson(data) : null) as T;
+    }
+    if (t == _isc.getType<_iqqqyv56.QuizStats?>()) {
+      return (data != null ? _iqqqyv56.QuizStats.fromJson(data) : null) as T;
+    }
     if (t == _isc.getType<_iv234878.Reaction?>()) {
       return (data != null ? _iv234878.Reaction.fromJson(data) : null) as T;
     }
@@ -155,6 +181,9 @@ class Protocol extends _isc.SerializationManager
     }
     if (t == _isc.getType<_ijbvo85z.Roster?>()) {
       return (data != null ? _ijbvo85z.Roster.fromJson(data) : null) as T;
+    }
+    if (t == List<String>) {
+      return (data as List).map((e) => deserialize<String>(e)).toList() as T;
     }
     if (t == List<_iz7iy81t.Participant>) {
       return (data as List)
@@ -171,6 +200,12 @@ class Protocol extends _isc.SerializationManager
     if (t == List<_idmj1fml.Caption>) {
       return (data as List)
               .map((e) => deserialize<_idmj1fml.Caption>(e))
+              .toList()
+          as T;
+    }
+    if (t == List<_ir1kx2h2.QuizQuestion>) {
+      return (data as List)
+              .map((e) => deserialize<_ir1kx2h2.QuizQuestion>(e))
               .toList()
           as T;
     }
@@ -194,6 +229,8 @@ class Protocol extends _isc.SerializationManager
       _iyl9f96q.CaptionLine => 'CaptionLine',
       _iz7iy81t.Participant => 'Participant',
       _ikzyj19i.Question => 'Question',
+      _is6wm4t8.QuizQuestion => 'QuizQuestion',
+      _iqqqyv56.QuizStats => 'QuizStats',
       _iv234878.Reaction => 'Reaction',
       _ix383f3m.Room => 'Room',
       _ijbvo85z.Roster => 'Roster',
@@ -221,6 +258,10 @@ class Protocol extends _isc.SerializationManager
         return 'Participant';
       case _ikzyj19i.Question():
         return 'Question';
+      case _is6wm4t8.QuizQuestion():
+        return 'QuizQuestion';
+      case _iqqqyv56.QuizStats():
+        return 'QuizStats';
       case _iv234878.Reaction():
         return 'Reaction';
       case _ix383f3m.Room():
@@ -263,6 +304,12 @@ class Protocol extends _isc.SerializationManager
     }
     if (dataClassName == 'Question') {
       return deserialize<_ikzyj19i.Question>(data['data']);
+    }
+    if (dataClassName == 'QuizQuestion') {
+      return deserialize<_is6wm4t8.QuizQuestion>(data['data']);
+    }
+    if (dataClassName == 'QuizStats') {
+      return deserialize<_iqqqyv56.QuizStats>(data['data']);
     }
     if (dataClassName == 'Reaction') {
       return deserialize<_iv234878.Reaction>(data['data']);

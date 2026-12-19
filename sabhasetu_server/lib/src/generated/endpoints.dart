@@ -708,6 +708,92 @@ class Endpoints extends _is.EndpointDispatch {
                 params['language'],
               ),
         ),
+        'quiz': _is.MethodConnector(
+          name: 'quiz',
+          params: {
+            'code': _is.ParameterDescription(
+              name: 'code',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'language': _is.ParameterDescription(
+              name: 'language',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['room'] as _idkvzxf4.RoomEndpoint).quiz(
+                session,
+                params['code'],
+                params['language'],
+              ),
+        ),
+        'submitQuiz': _is.MethodConnector(
+          name: 'submitQuiz',
+          params: {
+            'code': _is.ParameterDescription(
+              name: 'code',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'id': _is.ParameterDescription(
+              name: 'id',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'correct': _is.ParameterDescription(
+              name: 'correct',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'total': _is.ParameterDescription(
+              name: 'total',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['room'] as _idkvzxf4.RoomEndpoint).submitQuiz(
+                    session,
+                    params['code'],
+                    params['id'],
+                    params['correct'],
+                    params['total'],
+                  ),
+        ),
+        'speakText': _is.MethodConnector(
+          name: 'speakText',
+          params: {
+            'text': _is.ParameterDescription(
+              name: 'text',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'language': _is.ParameterDescription(
+              name: 'language',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['room'] as _idkvzxf4.RoomEndpoint).speakText(
+                    session,
+                    params['text'],
+                    params['language'],
+                  ),
+        ),
         'endRoom': _is.MethodConnector(
           name: 'endRoom',
           params: {
@@ -809,6 +895,27 @@ class Endpoints extends _is.EndpointDispatch {
                 Map<String, dynamic> params,
                 Map<String, Stream> streamParams,
               ) => (endpoints['room'] as _idkvzxf4.RoomEndpoint).reactions(
+                session,
+                params['code'],
+              ),
+        ),
+        'quizStats': _is.MethodStreamConnector(
+          name: 'quizStats',
+          params: {
+            'code': _is.ParameterDescription(
+              name: 'code',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          streamParams: {},
+          returnType: _is.MethodStreamReturnType.streamType,
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+                Map<String, Stream> streamParams,
+              ) => (endpoints['room'] as _idkvzxf4.RoomEndpoint).quizStats(
                 session,
                 params['code'],
               ),

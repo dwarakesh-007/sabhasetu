@@ -32,5 +32,9 @@ room:
   - reactions:
   - transcript:
   - summary:
+  - quiz:
+  - submitQuiz:
+  - quizStats:
+  - speakText:
   - endRoom:
   - listen:

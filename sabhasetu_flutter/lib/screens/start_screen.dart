@@ -17,6 +17,16 @@ class StartScreen extends StatefulWidget {
 class _StartScreenState extends State<StartScreen> {
   Map<String, String> _languages = const {'en': 'English'};
   final _title = TextEditingController();
+
+  /// Common farm seminar topics, one tap to fill the title.
+  static const _topics = [
+    'Soil health card and fertiliser use',
+    'Drip irrigation and saving water',
+    'Safe pesticide use',
+    'Stop burning crop stubble',
+    'Storing grain to cut post-harvest loss',
+    'PM-KISAN and crop insurance schemes',
+  ];
   final _name = TextEditingController(text: Me.name);
   String _language = 'en';
   String? _error;
@@ -48,7 +58,7 @@ class _StartScreenState extends State<StartScreen> {
     try {
       final title = _title.text.trim();
       final room = await client.room.createRoom(
-        title.isEmpty ? 'Live talk' : title,
+        title.isEmpty ? 'Farm seminar' : title,
         _language,
       );
       if (!mounted) return;
@@ -68,13 +78,13 @@ class _StartScreenState extends State<StartScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Start a talk')),
+      appBar: AppBar(title: const Text('Start a seminar')),
       body: PageBody(
         children: [
           const _HeaderIcon(Icons.record_voice_over),
           const SizedBox(height: 12),
           Text(
-            'You get a code and a link to share. Your mic turns on as soon as the talk starts.',
+            'You get a code and a link to share. Your mic turns on as soon as the seminar starts.',
             textAlign: TextAlign.center,
             style: theme.textTheme.titleMedium,
           ),
@@ -94,9 +104,21 @@ class _StartScreenState extends State<StartScreen> {
             textInputAction: TextInputAction.next,
             decoration: const InputDecoration(
               prefixIcon: Icon(Icons.title),
-              labelText: 'Talk title',
-              hintText: 'e.g. Water saving in our ward',
+              labelText: 'Seminar topic',
+              hintText: 'e.g. Drip irrigation for paddy',
             ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final t in _topics)
+                ActionChip(
+                  label: Text(t),
+                  onPressed: () => setState(() => _title.text = t),
+                ),
+            ],
           ),
           const SizedBox(height: 16),
           LanguagePicker(
@@ -109,7 +131,7 @@ class _StartScreenState extends State<StartScreen> {
           FilledButton.icon(
             onPressed: _busy ? null : _start,
             icon: const Icon(Icons.play_arrow),
-            label: Text(_busy ? 'Starting...' : 'Start talk'),
+            label: Text(_busy ? 'Starting...' : 'Start seminar'),
           ),
           ErrorText(_error),
         ],

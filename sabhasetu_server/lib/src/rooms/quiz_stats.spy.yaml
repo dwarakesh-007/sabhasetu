@@ -1,0 +1,5 @@
+### How the farmers did on the quiz so far.
+class: QuizStats
+fields:
+  taken: int
+  averagePercent: double
