@@ -1,5 +1,7 @@
 import 'package:serverpod/serverpod.dart';
 
+import '../gnani/gnani_client.dart';
+
 /// Languages a listener can pick. Codes follow ISO 639-1.
 const supportedLanguages = {
   'en': 'English',
@@ -40,20 +42,24 @@ class Translator {
     return result;
   }
 
-  /// The translation provider. Until the Gnani key is set in
-  /// `config/passwords.yaml` as `gnaniApiKey`, lines pass through unchanged
-  /// with a language tag so the whole pipeline can be tested end to end.
+  /// Uses Gnani when its key is set. Without a key, lines pass through with
+  /// a language tag so the pipeline still works end to end.
   static Future<String> _provider(
     Session session, {
     required String text,
     required String from,
     required String to,
   }) async {
-    final key = session.passwords['gnaniApiKey'];
-    if (key == null || key.isEmpty) {
-      return '[$to] $text';
+    if (!Gnani.isConfigured(session)) return '[$to] $text';
+    try {
+      final result = await Gnani.translate(session, text, from, to);
+      return result.isEmpty ? text : result;
+    } catch (e) {
+      session.log(
+        'Translation failed, showing original: $e',
+        level: LogLevel.warning,
+      );
+      return text;
     }
-    // Gnani call is wired in step 3.
-    return '[$to] $text';
   }
 }

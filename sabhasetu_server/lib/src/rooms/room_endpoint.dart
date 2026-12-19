@@ -1,15 +1,19 @@
 import 'dart:async';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:serverpod/serverpod.dart';
 
 import '../generated/protocol.dart';
+import '../gnani/gnani_client.dart';
 import '../translate/translator.dart';
 
 /// Live rooms: a speaker opens one, listeners join with its 4-digit code and
 /// receive every line the speaker says, in the language they picked.
 class RoomEndpoint extends Endpoint {
   static final _random = Random.secure();
+
+  static final _audioCache = <String, Uint8List>{};
 
   static String _channel(String code) => 'room-$code';
 
@@ -75,6 +79,56 @@ class RoomEndpoint extends Endpoint {
     );
     await session.messages.postMessage(_channel(room.code), line);
     return line;
+  }
+
+  /// Whether Gnani voice and translation are switched on for this server.
+  Future<bool> voiceEnabled(Session session) async =>
+      Gnani.isConfigured(session);
+
+  /// Takes a short WAV clip of the speaker (30 seconds or less), turns it into
+  /// text with Gnani and sends it like a typed line. Returns null if the clip
+  /// had no speech in it.
+  Future<CaptionLine?> sendAudio(
+    Session session,
+    String code,
+    ByteData wav,
+  ) async {
+    if (!Gnani.isConfigured(session)) {
+      throw Exception('Voice is not set up on this server yet.');
+    }
+    final room = await _liveRoom(session, code);
+    final bytes = wav.buffer.asUint8List(wav.offsetInBytes, wav.lengthInBytes);
+    final text = await Gnani.transcribe(session, bytes, room.speakerLanguage);
+    if (text.isEmpty) return null;
+    return sendLine(session, code, text);
+  }
+
+  /// Returns line [seq] of a room spoken aloud in [language], as MP3 bytes.
+  Future<ByteData> speak(
+    Session session,
+    String code,
+    int seq,
+    String language,
+  ) async {
+    _checkLanguage(language);
+    if (!Gnani.isConfigured(session)) {
+      throw Exception('Voice is not set up on this server yet.');
+    }
+    final room = await _liveRoom(session, code);
+    final key = '${room.id}:$seq:$language';
+    var audio = _audioCache[key];
+    if (audio == null) {
+      final line = await CaptionLine.db.findFirstRow(
+        session,
+        where: (t) => t.roomId.equals(room.id!) & t.seq.equals(seq),
+      );
+      if (line == null) throw Exception('No line $seq in room $code.');
+      final caption = await _toCaption(session, line, language);
+      audio = await Gnani.speak(session, caption.text, language);
+      _audioCache[key] = audio;
+      if (_audioCache.length > 500) _audioCache.remove(_audioCache.keys.first);
+    }
+    return ByteData.sublistView(audio);
   }
 
   /// Closes the room. Listeners stop receiving lines.

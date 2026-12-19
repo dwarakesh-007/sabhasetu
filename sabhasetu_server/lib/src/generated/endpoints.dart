@@ -10,6 +10,7 @@
 // ignore_for_file: invalid_use_of_internal_member
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
+import 'dart:typed_data' as _idt;
 import 'package:serverpod/serverpod.dart' as _is;
 import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart'
     as _iacs;
@@ -456,6 +457,71 @@ class Endpoints extends _is.EndpointDispatch {
                 session,
                 params['code'],
                 params['text'],
+              ),
+        ),
+        'voiceEnabled': _is.MethodConnector(
+          name: 'voiceEnabled',
+          params: {},
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['room'] as _idkvzxf4.RoomEndpoint)
+                  .voiceEnabled(session),
+        ),
+        'sendAudio': _is.MethodConnector(
+          name: 'sendAudio',
+          params: {
+            'code': _is.ParameterDescription(
+              name: 'code',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'wav': _is.ParameterDescription(
+              name: 'wav',
+              type: _is.getType<_idt.ByteData>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['room'] as _idkvzxf4.RoomEndpoint).sendAudio(
+                    session,
+                    params['code'],
+                    params['wav'],
+                  ),
+        ),
+        'speak': _is.MethodConnector(
+          name: 'speak',
+          params: {
+            'code': _is.ParameterDescription(
+              name: 'code',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'seq': _is.ParameterDescription(
+              name: 'seq',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'language': _is.ParameterDescription(
+              name: 'language',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['room'] as _idkvzxf4.RoomEndpoint).speak(
+                session,
+                params['code'],
+                params['seq'],
+                params['language'],
               ),
         ),
         'endRoom': _is.MethodConnector(

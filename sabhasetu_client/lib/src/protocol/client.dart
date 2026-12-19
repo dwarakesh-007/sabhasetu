@@ -11,6 +11,7 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'dart:async' as _ida;
+import 'dart:typed_data' as _idt;
 import 'package:http/http.dart' as _i85jenna;
 import 'package:sabhasetu_client/src/protocol/greetings/greeting.dart'
     as _idt92wuy;
@@ -422,6 +423,43 @@ class EndpointRoom extends _isc.EndpointRef {
     {
       'code': code,
       'text': text,
+    },
+  );
+
+  /// Whether Gnani voice and translation are switched on for this server.
+  _ida.Future<bool> voiceEnabled() => caller.callServerEndpoint<bool>(
+    'room',
+    'voiceEnabled',
+    {},
+  );
+
+  /// Takes a short WAV clip of the speaker (30 seconds or less), turns it into
+  /// text with Gnani and sends it like a typed line. Returns null if the clip
+  /// had no speech in it.
+  _ida.Future<_ihod32yy.CaptionLine?> sendAudio(
+    String code,
+    _idt.ByteData wav,
+  ) => caller.callServerEndpoint<_ihod32yy.CaptionLine?>(
+    'room',
+    'sendAudio',
+    {
+      'code': code,
+      'wav': wav,
+    },
+  );
+
+  /// Returns line [seq] of a room spoken aloud in [language], as MP3 bytes.
+  _ida.Future<_idt.ByteData> speak(
+    String code,
+    int seq,
+    String language,
+  ) => caller.callServerEndpoint<_idt.ByteData>(
+    'room',
+    'speak',
+    {
+      'code': code,
+      'seq': seq,
+      'language': language,
     },
   );
 

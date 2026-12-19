@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:sabhasetu_client/sabhasetu_client.dart';
 
 import '../client.dart';
+import '../voice/audio_queue.dart';
 
 /// The listener's view: live captions in the chosen language.
 class ListenerScreen extends StatefulWidget {
@@ -27,11 +28,26 @@ class _ListenerScreenState extends State<ListenerScreen> {
   StreamSubscription<Caption>? _sub;
   String? _status = 'Connecting...';
   bool _showOriginal = false;
+  bool _voice = false;
+  bool _readAloud = false;
+  final _audio = AudioQueue();
 
   @override
   void initState() {
     super.initState();
     _connect();
+    client.room
+        .voiceEnabled()
+        .then((v) {
+          if (mounted) setState(() => _voice = v);
+        })
+        .catchError((Object _) {});
+  }
+
+  void _toggleReadAloud() {
+    if (!_readAloud) _audio.unlock();
+    if (_readAloud) _audio.clear();
+    setState(() => _readAloud = !_readAloud);
   }
 
   void _connect() {
@@ -67,6 +83,12 @@ class _ListenerScreenState extends State<ListenerScreen> {
         title: Text(widget.room.title),
         actions: [
           Center(child: Text(widget.languageName)),
+          if (_voice)
+            IconButton(
+              tooltip: _readAloud ? 'Stop reading aloud' : 'Read aloud',
+              onPressed: _toggleReadAloud,
+              icon: Icon(_readAloud ? Icons.volume_up : Icons.volume_off),
+            ),
           IconButton(
             tooltip: 'Show original',
             onPressed: () => setState(() => _showOriginal = !_showOriginal),

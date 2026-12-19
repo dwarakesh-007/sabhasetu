@@ -1,11 +1,15 @@
+import 'dart:typed_data';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:sabhasetu_client/sabhasetu_client.dart';
 
 import '../client.dart';
+import '../voice/mic_chunker.dart';
 
 /// The speaker's view: shows the join code and sends each line live.
-/// Lines are typed for now; voice input via Gnani comes next.
+/// The speaker can type lines or turn on the live mic, which Gnani turns
+/// into text every few seconds.
 class SpeakerScreen extends StatefulWidget {
   const SpeakerScreen({super.key, required this.room, required this.languages});
   final Room room;
@@ -19,6 +23,51 @@ class _SpeakerScreenState extends State<SpeakerScreen> {
   final _line = TextEditingController();
   final _sent = <CaptionLine>[];
   String? _error;
+  bool _voice = false;
+  late final MicChunker _mic = MicChunker(onChunk: _sendAudio);
+
+  @override
+  void initState() {
+    super.initState();
+    client.room
+        .voiceEnabled()
+        .then((v) {
+          if (mounted) setState(() => _voice = v);
+        })
+        .catchError((Object _) {});
+  }
+
+  @override
+  void dispose() {
+    _mic.dispose();
+    super.dispose();
+  }
+
+  Future<void> _toggleMic() async {
+    if (_mic.running) {
+      await _mic.stop();
+    } else if (!await _mic.start()) {
+      setState(() => _error = 'Microphone permission was refused.');
+      return;
+    }
+    setState(() {});
+  }
+
+  Future<void> _sendAudio(Uint8List wav) async {
+    try {
+      final line = await client.room.sendAudio(
+        widget.room.code,
+        ByteData.sublistView(wav),
+      );
+      if (line == null || !mounted) return;
+      setState(() {
+        _error = null;
+        _sent.insert(0, line);
+      });
+    } catch (e) {
+      if (mounted) setState(() => _error = '$e');
+    }
+  }
 
   Future<void> _send() async {
     final text = _line.text.trim();
@@ -36,6 +85,7 @@ class _SpeakerScreenState extends State<SpeakerScreen> {
   }
 
   Future<void> _end() async {
+    await _mic.stop();
     try {
       await client.room.endRoom(widget.room.code);
     } catch (_) {}
@@ -66,6 +116,8 @@ class _SpeakerScreenState extends State<SpeakerScreen> {
                     letterSpacing: 8,
                   ),
                 ),
+                if (_mic.running)
+                  const Text('Mic is live. Captions follow every few seconds.'),
                 Text(
                   'Speaking in '
                   '${widget.languages[widget.room.speakerLanguage] ?? widget.room.speakerLanguage}',
@@ -105,6 +157,19 @@ class _SpeakerScreenState extends State<SpeakerScreen> {
                   onPressed: _send,
                   icon: const Icon(Icons.send),
                 ),
+                if (_voice) ...[
+                  const SizedBox(width: 8),
+                  IconButton.filled(
+                    tooltip: _mic.running ? 'Stop the mic' : 'Talk live',
+                    style: IconButton.styleFrom(
+                      backgroundColor: _mic.running
+                          ? theme.colorScheme.error
+                          : null,
+                    ),
+                    onPressed: _toggleMic,
+                    icon: Icon(_mic.running ? Icons.mic_off : Icons.mic),
+                  ),
+                ],
               ],
             ),
           ),

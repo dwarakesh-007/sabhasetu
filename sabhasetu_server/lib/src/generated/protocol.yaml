@@ -20,5 +20,8 @@ room:
   - createRoom:
   - joinRoom:
   - sendLine:
+  - voiceEnabled:
+  - sendAudio:
+  - speak:
   - endRoom:
   - listen:
