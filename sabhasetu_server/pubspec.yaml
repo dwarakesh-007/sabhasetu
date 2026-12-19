@@ -32,13 +32,13 @@ serverpod:
       windows: >-
         (if exist web\app rmdir /S /Q web\app)
         & cd /D ..\sabhasetu_flutter
-        & set ARGS=web --base-href /
+        & set ARGS=web --base-href / --no-tree-shake-icons
         && (call flutter build %ARGS% || (flutter clean && call flutter build %ARGS%))
         && xcopy /E /I /Y build\web ..\sabhasetu_server\web\app
       posix: |
         rm -rf ../sabhasetu_server/web/app
         cd ../sabhasetu_flutter
-        set -- web --base-href / --output ../sabhasetu_server/web/app
+        set -- web --base-href / --no-tree-shake-icons --output ../sabhasetu_server/web/app
         flutter build "$@" || { flutter clean && flutter build "$@"; }
 
   # Companion Flutter apps that `serverpod start` can launch (Ctrl+R), keyed
