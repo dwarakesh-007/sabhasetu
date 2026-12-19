@@ -1,0 +1,5 @@
+### A quick emoji reaction that floats over the room.
+class: Reaction
+fields:
+  emoji: String
+  name: String

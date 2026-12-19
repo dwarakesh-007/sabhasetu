@@ -21,6 +21,15 @@ class RoomEndpoint extends Endpoint {
   static final _people = <String, Map<String, Participant>>{};
 
   static String _presenceChannel(String code) => 'presence-$code';
+  static String _questionChannel(String code) => 'questions-$code';
+  static String _reactionChannel(String code) => 'reactions-$code';
+
+  /// Questions asked in each room, newest last.
+  static final _questions = <String, List<Question>>{};
+  static int _questionId = 0;
+
+  /// Summaries per room id and language.
+  static final _summaries = <String, Future<String>>{};
 
   static Roster _roster(String code) {
     final people = _people[code]?.values.toList() ?? <Participant>[];
@@ -204,6 +213,154 @@ class RoomEndpoint extends Endpoint {
     if (person == null || person.speaking == speaking) return;
     _people[code]![id] = person.copyWith(speaking: speaking);
     _broadcastRoster(session, code);
+  }
+
+  /// A listener asks the speaker a question by typing it. It reaches the
+  /// speaker in the speaker's language.
+  Future<void> askQuestion(
+    Session session,
+    String code,
+    String name,
+    String language,
+    String text,
+  ) async {
+    _checkLanguage(language);
+    final room = await _liveRoom(session, code);
+    final original = text.trim();
+    if (original.isEmpty) return;
+    final translated = await Translator.translate(
+      session,
+      text: original,
+      from: language,
+      to: room.speakerLanguage,
+      cacheKey: 'q${++_questionId}',
+    );
+    final q = Question(
+      id: _questionId,
+      name: name.trim().isEmpty ? 'Guest' : name.trim(),
+      language: language,
+      original: original,
+      text: translated,
+      createdAt: DateTime.now().toUtc(),
+    );
+    (_questions[room.code] ??= []).add(q);
+    await session.messages.postMessage(_questionChannel(room.code), q);
+  }
+
+  /// A listener asks a question by voice (a short WAV, 30 s or less).
+  /// Returns what was heard, or an empty string if nothing was.
+  Future<String> askQuestionByVoice(
+    Session session,
+    String code,
+    String name,
+    String language,
+    ByteData wav,
+  ) async {
+    if (!Gnani.isConfigured(session)) {
+      throw Exception('Voice is not set up on this server yet.');
+    }
+    _checkLanguage(language);
+    await _liveRoom(session, code);
+    final bytes = wav.buffer.asUint8List(wav.offsetInBytes, wav.lengthInBytes);
+    final text = await Gnani.transcribe(session, bytes, language);
+    if (text.isNotEmpty) {
+      await askQuestion(session, code, name, language, text);
+    }
+    return text;
+  }
+
+  /// Streams every question for the speaker: earlier ones first, then live.
+  Stream<Question> questions(Session session, String code) async* {
+    final room = await _liveRoom(session, code);
+    final live = session.messages.createStream<Question>(
+      _questionChannel(room.code),
+    );
+    var last = 0;
+    for (final q in List.of(_questions[room.code] ?? const <Question>[])) {
+      last = q.id;
+      yield q;
+    }
+    await for (final q in live) {
+      if (q.id <= last) continue;
+      yield q;
+    }
+  }
+
+  /// Sends a quick emoji reaction to everyone in the room.
+  Future<void> react(
+    Session session,
+    String code,
+    String name,
+    String emoji,
+  ) async {
+    const allowed = {'👍', '👏', '❤️', '😂', '❓', '🙏'};
+    if (!allowed.contains(emoji)) return;
+    await session.messages.postMessage(
+      _reactionChannel(code),
+      Reaction(emoji: emoji, name: name.trim()),
+    );
+  }
+
+  /// Streams reactions as they happen.
+  Stream<Reaction> reactions(Session session, String code) async* {
+    final live = session.messages.createStream<Reaction>(
+      _reactionChannel(code),
+    );
+    await for (final r in live) {
+      yield r;
+    }
+  }
+
+  /// The whole talk in [language], oldest line first. Works after the talk
+  /// has ended too, so people can download it later.
+  Future<List<Caption>> transcript(
+    Session session,
+    String code,
+    String language,
+  ) async {
+    _checkLanguage(language);
+    final room = await _anyRoom(session, code);
+    final lines = await CaptionLine.db.find(
+      session,
+      where: (t) => t.roomId.equals(room.id!),
+      orderBy: (t) => t.seq,
+    );
+    return [for (final l in lines) await _toCaption(session, l, language)];
+  }
+
+  /// A few key points of the talk in [language].
+  Future<String> summary(Session session, String code, String language) async {
+    _checkLanguage(language);
+    final room = await _anyRoom(session, code);
+    final lines = await CaptionLine.db.find(
+      session,
+      where: (t) => t.roomId.equals(room.id!),
+      orderBy: (t) => t.seq,
+    );
+    if (lines.isEmpty) return '';
+    if (!Gnani.isConfigured(session)) {
+      return lines.take(5).map((l) => '• ${l.text}').join('\n');
+    }
+    final key = '${room.id}:${lines.length}:$language';
+    return _summaries[key] ??= Gnani.summarize(
+      session,
+      lines.map((l) => l.text).join('\n'),
+      language,
+    ).catchError((Object e) {
+      _summaries.remove(key);
+      throw e;
+    });
+  }
+
+  /// The latest room with [code], live or ended.
+  Future<Room> _anyRoom(Session session, String code) async {
+    final room = await Room.db.findFirstRow(
+      session,
+      where: (t) => t.code.equals(code.trim()),
+      orderBy: (t) => t.id.desc(),
+    );
+    if (room == null) throw Exception('No talk with code $code.');
+    return room;
   }
 
   /// Closes the room. Listeners stop receiving lines.

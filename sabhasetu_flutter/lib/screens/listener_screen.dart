@@ -8,7 +8,10 @@ import 'package:sabhasetu_client/sabhasetu_client.dart';
 import '../client.dart';
 import '../voice/audio_queue.dart';
 import '../widgets/brand.dart';
+import '../widgets/ask_sheet.dart';
 import '../widgets/people.dart';
+import '../widgets/reactions.dart';
+import '../widgets/transcript_sheet.dart';
 
 enum _Link { connecting, live, retrying, ended }
 
@@ -163,6 +166,11 @@ class _ListenerScreenState extends State<ListenerScreen> {
         ),
         actions: [
           IconButton(
+            tooltip: 'Talk notes and summary',
+            onPressed: _openNotes,
+            icon: const Icon(Icons.description_outlined),
+          ),
+          IconButton(
             tooltip: 'Smaller text',
             onPressed: _scale > 0.8
                 ? () => setState(() => _scale -= 0.15)
@@ -187,38 +195,84 @@ class _ListenerScreenState extends State<ListenerScreen> {
         ],
       ),
       body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 820),
-            child: Column(
-              children: [
-                _statusBar(theme),
-                if (_people.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxHeight: 130),
-                        child: SingleChildScrollView(
-                          child: PeopleGrid(
-                            people: _people,
-                            languages: {
-                              for (final e in nativeNames.entries)
-                                e.key: e.value,
-                            },
-                            size: 40,
+        child: ReactionLayer(
+          code: widget.room.code,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 820),
+              child: Column(
+                children: [
+                  _statusBar(theme),
+                  if (_people.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxHeight: 130),
+                          child: SingleChildScrollView(
+                            child: PeopleGrid(
+                              people: _people,
+                              languages: {
+                                for (final e in nativeNames.entries)
+                                  e.key: e.value,
+                              },
+                              size: 40,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                Expanded(child: _captionList(theme)),
-                if (_voice) _readAloudBar(theme),
-              ],
+                  Expanded(child: _captionList(theme)),
+                  if (_link != _Link.ended) ReactionBar(code: widget.room.code),
+                  _actionBar(theme),
+                ],
+              ),
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  void _openNotes() => showTranscript(
+    context,
+    code: widget.room.code,
+    title: widget.room.title,
+    language: widget.language,
+    languageName: widget.languageName,
+  );
+
+  Widget _actionBar(ThemeData theme) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      child: Row(
+        children: [
+          if (_voice && _link != _Link.ended)
+            Expanded(child: _readAloudBar(theme)),
+          if (_voice && _link != _Link.ended) const SizedBox(width: 8),
+          if (_link != _Link.ended)
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 54)),
+              onPressed: () => showAskSheet(
+                context,
+                code: widget.room.code,
+                language: widget.language,
+                languageName: widget.languageName,
+                voice: _voice,
+              ),
+              icon: const Icon(Icons.live_help_outlined),
+              label: const Text('Ask'),
+            ),
+          if (_link == _Link.ended)
+            Expanded(
+              child: FilledButton.icon(
+                onPressed: _openNotes,
+                icon: const Icon(Icons.description_outlined),
+                label: const Text('Get talk notes and summary'),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -269,8 +323,8 @@ class _ListenerScreenState extends State<ListenerScreen> {
             TextButton(onPressed: _connect, child: const Text('Retry now')),
           if (_link == _Link.ended)
             TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Done'),
+              onPressed: _openNotes,
+              child: const Text('Talk notes'),
             ),
         ],
       ),
@@ -365,9 +419,8 @@ class _ListenerScreenState extends State<ListenerScreen> {
   }
 
   Widget _readAloudBar(ThemeData theme) {
-    return Container(
+    return SizedBox(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
       child: _readAloud
           ? FilledButton.tonalIcon(
               onPressed: _toggleReadAloud,
@@ -377,7 +430,10 @@ class _ListenerScreenState extends State<ListenerScreen> {
           : FilledButton.icon(
               onPressed: _toggleReadAloud,
               icon: const Icon(Icons.volume_up),
-              label: Text('Read aloud in ${widget.languageName}'),
+              label: Text(
+                'Read aloud in ${widget.languageName}',
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
     );
   }

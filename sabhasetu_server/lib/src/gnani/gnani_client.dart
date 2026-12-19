@@ -138,6 +138,45 @@ class Gnani {
     return (content as String? ?? '').trim();
   });
 
+  /// Summarises a talk transcript into short points in [language].
+  static Future<String> summarize(
+    Session session,
+    String transcript,
+    String language,
+  ) => _serial(() async {
+    final name = supportedLanguages[language] ?? language;
+    final response = await http
+        .post(
+          Uri.parse('$_host/v1/chat/completions'),
+          headers: {
+            ..._headers(session),
+            'Content-Type': 'application/json',
+          },
+          body: jsonEncode({
+            'model': 'evon-v3.5',
+            'temperature': 0.3,
+            'max_tokens': 600,
+            'reasoning_effort': 'none',
+            'messages': [
+              {
+                'role': 'system',
+                'content':
+                    'You summarise a live talk for people who attended. '
+                    'Write 3 to 6 short bullet points in $name, in $name '
+                    'script, starting each with "• ". Keep names and '
+                    'numbers. Output only the bullet points.',
+              },
+              {'role': 'user', 'content': transcript},
+            ],
+          }),
+        )
+        .timeout(const Duration(seconds: 40));
+    final body = _json(response, 'summary');
+    final choices = body['choices'] as List?;
+    final content = (choices?.first as Map?)?['message']?['content'];
+    return (content as String? ?? '').trim();
+  });
+
   /// Text to speech with Timbre. Returns MP3 bytes.
   static Future<Uint8List> speak(
     Session session,

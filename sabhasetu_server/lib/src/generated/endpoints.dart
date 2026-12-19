@@ -555,6 +555,159 @@ class Endpoints extends _is.EndpointDispatch {
                     params['speaking'],
                   ),
         ),
+        'askQuestion': _is.MethodConnector(
+          name: 'askQuestion',
+          params: {
+            'code': _is.ParameterDescription(
+              name: 'code',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'name': _is.ParameterDescription(
+              name: 'name',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'language': _is.ParameterDescription(
+              name: 'language',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'text': _is.ParameterDescription(
+              name: 'text',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['room'] as _idkvzxf4.RoomEndpoint).askQuestion(
+                    session,
+                    params['code'],
+                    params['name'],
+                    params['language'],
+                    params['text'],
+                  ),
+        ),
+        'askQuestionByVoice': _is.MethodConnector(
+          name: 'askQuestionByVoice',
+          params: {
+            'code': _is.ParameterDescription(
+              name: 'code',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'name': _is.ParameterDescription(
+              name: 'name',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'language': _is.ParameterDescription(
+              name: 'language',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'wav': _is.ParameterDescription(
+              name: 'wav',
+              type: _is.getType<_idt.ByteData>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['room'] as _idkvzxf4.RoomEndpoint)
+                  .askQuestionByVoice(
+                    session,
+                    params['code'],
+                    params['name'],
+                    params['language'],
+                    params['wav'],
+                  ),
+        ),
+        'react': _is.MethodConnector(
+          name: 'react',
+          params: {
+            'code': _is.ParameterDescription(
+              name: 'code',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'name': _is.ParameterDescription(
+              name: 'name',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'emoji': _is.ParameterDescription(
+              name: 'emoji',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['room'] as _idkvzxf4.RoomEndpoint).react(
+                session,
+                params['code'],
+                params['name'],
+                params['emoji'],
+              ),
+        ),
+        'transcript': _is.MethodConnector(
+          name: 'transcript',
+          params: {
+            'code': _is.ParameterDescription(
+              name: 'code',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'language': _is.ParameterDescription(
+              name: 'language',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['room'] as _idkvzxf4.RoomEndpoint).transcript(
+                    session,
+                    params['code'],
+                    params['language'],
+                  ),
+        ),
+        'summary': _is.MethodConnector(
+          name: 'summary',
+          params: {
+            'code': _is.ParameterDescription(
+              name: 'code',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'language': _is.ParameterDescription(
+              name: 'language',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['room'] as _idkvzxf4.RoomEndpoint).summary(
+                session,
+                params['code'],
+                params['language'],
+              ),
+        ),
         'endRoom': _is.MethodConnector(
           name: 'endRoom',
           params: {
@@ -616,6 +769,48 @@ class Endpoints extends _is.EndpointDispatch {
                 params['name'],
                 params['role'],
                 params['language'],
+              ),
+        ),
+        'questions': _is.MethodStreamConnector(
+          name: 'questions',
+          params: {
+            'code': _is.ParameterDescription(
+              name: 'code',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          streamParams: {},
+          returnType: _is.MethodStreamReturnType.streamType,
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+                Map<String, Stream> streamParams,
+              ) => (endpoints['room'] as _idkvzxf4.RoomEndpoint).questions(
+                session,
+                params['code'],
+              ),
+        ),
+        'reactions': _is.MethodStreamConnector(
+          name: 'reactions',
+          params: {
+            'code': _is.ParameterDescription(
+              name: 'code',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          streamParams: {},
+          returnType: _is.MethodStreamReturnType.streamType,
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+                Map<String, Stream> streamParams,
+              ) => (endpoints['room'] as _idkvzxf4.RoomEndpoint).reactions(
+                session,
+                params['code'],
               ),
         ),
         'listen': _is.MethodStreamConnector(

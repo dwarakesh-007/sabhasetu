@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:math';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -7,7 +10,10 @@ import 'package:sabhasetu_client/sabhasetu_client.dart';
 import '../client.dart';
 import '../voice/mic_chunker.dart';
 import '../widgets/brand.dart';
+import '../widgets/impact.dart';
 import '../widgets/people.dart';
+import '../widgets/reactions.dart';
+import '../widgets/transcript_sheet.dart';
 
 /// The speaker's view: shows the join code and sends each line live.
 /// The speaker can type lines or turn on the live mic, which Gnani turns
@@ -37,15 +43,41 @@ class _SpeakerScreenState extends State<SpeakerScreen> {
     role: 'speaker',
     language: widget.room.speakerLanguage,
     onChange: (p) {
-      if (mounted) setState(() => _people = p);
+      if (!mounted) return;
+      setState(() {
+        _people = p;
+        final listeners = p.where((x) => x.role != 'speaker');
+        _peak = max(_peak, listeners.length);
+        _langs.addAll(listeners.map((x) => x.language));
+      });
     },
   );
   List<Participant> _people = const [];
+  int _peak = 0;
+  final _langs = <String>{};
+
+  /// Listener questions, newest first.
+  final _questions = <Question>[];
+  StreamSubscription<Question>? _qSub;
+
+  void _listenQuestions() {
+    _qSub?.cancel();
+    _qSub = client.room.questions(widget.room.code).listen(
+      (q) {
+        if (!mounted || _questions.any((x) => x.id == q.id)) return;
+        setState(() => _questions.insert(0, q));
+      },
+      onError: (_) => Future.delayed(const Duration(seconds: 3), () {
+        if (mounted) _listenQuestions();
+      }),
+    );
+  }
 
   @override
   void initState() {
     super.initState();
     _presence; // Join the people list now.
+    _listenQuestions();
     client.room
         .voiceEnabled()
         .then((v) {
@@ -59,6 +91,7 @@ class _SpeakerScreenState extends State<SpeakerScreen> {
 
   @override
   void dispose() {
+    _qSub?.cancel();
     _presence.close();
     _mic.dispose();
     super.dispose();
@@ -171,6 +204,17 @@ class _SpeakerScreenState extends State<SpeakerScreen> {
     );
     final talk = Column(
       children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          child: ImpactCard(
+            startedAt: widget.room.createdAt,
+            speakerLanguage: widget.room.speakerLanguage,
+            peakListeners: _peak,
+            languages: _langs,
+            words: wordCount(_sent),
+          ),
+        ),
+        if (_questions.isNotEmpty) _questionBanner(context),
         Expanded(child: _transcript(context)),
         _composer(context),
       ],
@@ -181,6 +225,21 @@ class _SpeakerScreenState extends State<SpeakerScreen> {
         automaticallyImplyLeading: false,
         title: Text(widget.room.title),
         actions: [
+          IconButton(
+            tooltip: 'Talk notes and summary',
+            onPressed: () => showTranscript(
+              context,
+              code: widget.room.code,
+              title: widget.room.title,
+              language: widget.room.speakerLanguage,
+              languageName: languageLabel(
+                widget.languages,
+                widget.room.speakerLanguage,
+              ),
+            ),
+            icon: const Icon(Icons.description_outlined),
+          ),
+          const SizedBox(width: 4),
           Padding(
             padding: const EdgeInsets.only(right: 12),
             child: OutlinedButton.icon(
@@ -192,21 +251,101 @@ class _SpeakerScreenState extends State<SpeakerScreen> {
         ],
       ),
       body: SafeArea(
-        child: wide
-            ? Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+        child: ReactionLayer(
+          code: widget.room.code,
+          child: wide
+              ? Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(width: 380, child: share),
+                    const VerticalDivider(width: 1),
+                    Expanded(child: talk),
+                  ],
+                )
+              : Column(
+                  children: [
+                    share,
+                    Expanded(child: talk),
+                  ],
+                ),
+        ),
+      ),
+    );
+  }
+
+  Widget _questionCard(BuildContext context, Question q) {
+    final theme = Theme.of(context);
+    return Card(
+      margin: const EdgeInsets.symmetric(vertical: 4),
+      color: const Color(0xFFFFF3E0),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(Icons.live_help_outlined, color: Color(0xFFE65100)),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SizedBox(width: 380, child: share),
-                  const VerticalDivider(width: 1),
-                  Expanded(child: talk),
-                ],
-              )
-            : Column(
-                children: [
-                  share,
-                  Expanded(child: talk),
+                  Text(
+                    '${q.name} asks (${nativeNames[q.language] ?? q.language})',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: const Color(0xFFBF360C),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    q.text,
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      color: const Color(0xFF3E2723),
+                    ),
+                  ),
+                  if (q.original != q.text)
+                    Text(
+                      q.original,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontStyle: FontStyle.italic,
+                        color: const Color(0xFF6D4C41),
+                      ),
+                    ),
                 ],
               ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _questionBanner(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _questionCard(context, _questions.first),
+          if (_questions.length > 1)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: () => showModalBottomSheet<void>(
+                  context: context,
+                  showDragHandle: true,
+                  builder: (_) => ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                    children: [
+                      for (final q in _questions) _questionCard(context, q),
+                    ],
+                  ),
+                ),
+                icon: const Icon(Icons.forum_outlined, size: 18),
+                label: Text('All questions (${_questions.length})'),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -317,7 +456,8 @@ class _SpeakerScreenState extends State<SpeakerScreen> {
                 Expanded(
                   child: TextField(
                     controller: _line,
-                    onSubmitted: (_) => _send(),
+                    // Keeps the box focused after Enter, so the speaker can keep typing.
+                    onEditingComplete: _send,
                     decoration: const InputDecoration(
                       hintText: 'Or type a line for the audience',
                       isDense: true,

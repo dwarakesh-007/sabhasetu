@@ -18,6 +18,8 @@ import 'package:sabhasetu_client/src/protocol/greetings/greeting.dart'
 import 'package:sabhasetu_client/src/protocol/rooms/caption.dart' as _idmj1fml;
 import 'package:sabhasetu_client/src/protocol/rooms/caption_line.dart'
     as _ihod32yy;
+import 'package:sabhasetu_client/src/protocol/rooms/question.dart' as _irnkrccg;
+import 'package:sabhasetu_client/src/protocol/rooms/reaction.dart' as _ii7ktcr2;
 import 'package:sabhasetu_client/src/protocol/rooms/room.dart' as _icakngu7;
 import 'package:sabhasetu_client/src/protocol/rooms/roster.dart' as _i2c9ufxq;
 import 'package:serverpod_auth_core_client/serverpod_auth_core_client.dart'
@@ -502,6 +504,108 @@ class EndpointRoom extends _isc.EndpointRef {
       'code': code,
       'id': id,
       'speaking': speaking,
+    },
+  );
+
+  /// A listener asks the speaker a question by typing it. It reaches the
+  /// speaker in the speaker's language.
+  _ida.Future<void> askQuestion(
+    String code,
+    String name,
+    String language,
+    String text,
+  ) => caller.callServerEndpoint<void>(
+    'room',
+    'askQuestion',
+    {
+      'code': code,
+      'name': name,
+      'language': language,
+      'text': text,
+    },
+  );
+
+  /// A listener asks a question by voice (a short WAV, 30 s or less).
+  /// Returns what was heard, or an empty string if nothing was.
+  _ida.Future<String> askQuestionByVoice(
+    String code,
+    String name,
+    String language,
+    _idt.ByteData wav,
+  ) => caller.callServerEndpoint<String>(
+    'room',
+    'askQuestionByVoice',
+    {
+      'code': code,
+      'name': name,
+      'language': language,
+      'wav': wav,
+    },
+  );
+
+  /// Streams every question for the speaker: earlier ones first, then live.
+  _ida.Stream<_irnkrccg.Question> questions(String code) =>
+      caller.callStreamingServerEndpoint<
+        _ida.Stream<_irnkrccg.Question>,
+        _irnkrccg.Question
+      >(
+        'room',
+        'questions',
+        {'code': code},
+        {},
+      );
+
+  /// Sends a quick emoji reaction to everyone in the room.
+  _ida.Future<void> react(
+    String code,
+    String name,
+    String emoji,
+  ) => caller.callServerEndpoint<void>(
+    'room',
+    'react',
+    {
+      'code': code,
+      'name': name,
+      'emoji': emoji,
+    },
+  );
+
+  /// Streams reactions as they happen.
+  _ida.Stream<_ii7ktcr2.Reaction> reactions(String code) =>
+      caller.callStreamingServerEndpoint<
+        _ida.Stream<_ii7ktcr2.Reaction>,
+        _ii7ktcr2.Reaction
+      >(
+        'room',
+        'reactions',
+        {'code': code},
+        {},
+      );
+
+  /// The whole talk in [language], oldest line first. Works after the talk
+  /// has ended too, so people can download it later.
+  _ida.Future<List<_idmj1fml.Caption>> transcript(
+    String code,
+    String language,
+  ) => caller.callServerEndpoint<List<_idmj1fml.Caption>>(
+    'room',
+    'transcript',
+    {
+      'code': code,
+      'language': language,
+    },
+  );
+
+  /// A few key points of the talk in [language].
+  _ida.Future<String> summary(
+    String code,
+    String language,
+  ) => caller.callServerEndpoint<String>(
+    'room',
+    'summary',
+    {
+      'code': code,
+      'language': language,
     },
   );
 

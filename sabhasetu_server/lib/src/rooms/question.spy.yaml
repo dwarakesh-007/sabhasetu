@@ -1,0 +1,12 @@
+### A question a listener asked, shown to the speaker in their language.
+class: Question
+fields:
+  id: int
+  name: String
+  ### The listener's language.
+  language: String
+  ### What the listener said, in their language.
+  original: String
+  ### The question in the speaker's language.
+  text: String
+  createdAt: DateTime

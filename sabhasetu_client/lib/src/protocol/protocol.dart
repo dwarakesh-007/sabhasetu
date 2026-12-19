@@ -11,6 +11,7 @@
 // ignore_for_file: dead_code, unnecessary_type_check
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
+import 'package:sabhasetu_client/src/protocol/rooms/caption.dart' as _idmj1fml;
 import 'package:serverpod_auth_core_client/serverpod_auth_core_client.dart'
     as _iacc;
 import 'package:serverpod_auth_idp_client/serverpod_auth_idp_client.dart'
@@ -20,12 +21,16 @@ import 'greetings/greeting.dart' as _izw8z7ou;
 import 'rooms/caption.dart' as _ib8s9qfi;
 import 'rooms/caption_line.dart' as _iyl9f96q;
 import 'rooms/participant.dart' as _iz7iy81t;
+import 'rooms/question.dart' as _ikzyj19i;
+import 'rooms/reaction.dart' as _iv234878;
 import 'rooms/room.dart' as _ix383f3m;
 import 'rooms/roster.dart' as _ijbvo85z;
 export 'greetings/greeting.dart';
 export 'rooms/caption.dart';
 export 'rooms/caption_line.dart';
 export 'rooms/participant.dart';
+export 'rooms/question.dart';
+export 'rooms/reaction.dart';
 export 'rooms/room.dart';
 export 'rooms/roster.dart';
 export 'client.dart';
@@ -47,16 +52,21 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_ib8s9qfi.Caption>,
           _isc.getType<_iyl9f96q.CaptionLine>,
           _isc.getType<_iz7iy81t.Participant>,
+          _isc.getType<_ikzyj19i.Question>,
+          _isc.getType<_iv234878.Reaction>,
           _isc.getType<_ix383f3m.Room>,
           _isc.getType<_ijbvo85z.Roster>,
           _isc.getType<_izw8z7ou.Greeting?>,
           _isc.getType<_ib8s9qfi.Caption?>,
           _isc.getType<_iyl9f96q.CaptionLine?>,
           _isc.getType<_iz7iy81t.Participant?>,
+          _isc.getType<_ikzyj19i.Question?>,
+          _isc.getType<_iv234878.Reaction?>,
           _isc.getType<_ix383f3m.Room?>,
           _isc.getType<_ijbvo85z.Roster?>,
           _isc.getType<List<_iz7iy81t.Participant>>,
           _isc.getType<Map<String, String>>,
+          _isc.getType<List<_idmj1fml.Caption>>,
         ],
         modules: const [
           _iaic.Protocol.new,
@@ -67,6 +77,8 @@ class Protocol extends _isc.SerializationManager
           'Caption',
           'CaptionLine',
           'Participant',
+          'Question',
+          'Reaction',
           'Room',
           'Roster',
         ],
@@ -108,6 +120,12 @@ class Protocol extends _isc.SerializationManager
     if (t == _iz7iy81t.Participant) {
       return _iz7iy81t.Participant.fromJson(data) as T;
     }
+    if (t == _ikzyj19i.Question) {
+      return _ikzyj19i.Question.fromJson(data) as T;
+    }
+    if (t == _iv234878.Reaction) {
+      return _iv234878.Reaction.fromJson(data) as T;
+    }
     if (t == _ix383f3m.Room) {
       return _ix383f3m.Room.fromJson(data) as T;
     }
@@ -126,6 +144,12 @@ class Protocol extends _isc.SerializationManager
     if (t == _isc.getType<_iz7iy81t.Participant?>()) {
       return (data != null ? _iz7iy81t.Participant.fromJson(data) : null) as T;
     }
+    if (t == _isc.getType<_ikzyj19i.Question?>()) {
+      return (data != null ? _ikzyj19i.Question.fromJson(data) : null) as T;
+    }
+    if (t == _isc.getType<_iv234878.Reaction?>()) {
+      return (data != null ? _iv234878.Reaction.fromJson(data) : null) as T;
+    }
     if (t == _isc.getType<_ix383f3m.Room?>()) {
       return (data != null ? _ix383f3m.Room.fromJson(data) : null) as T;
     }
@@ -142,6 +166,12 @@ class Protocol extends _isc.SerializationManager
       return (data as Map).map(
             (k, v) => MapEntry(deserialize<String>(k), deserialize<String>(v)),
           )
+          as T;
+    }
+    if (t == List<_idmj1fml.Caption>) {
+      return (data as List)
+              .map((e) => deserialize<_idmj1fml.Caption>(e))
+              .toList()
           as T;
     }
     final modules = deserializationMetadata.modulesForDeserialization(
@@ -163,6 +193,8 @@ class Protocol extends _isc.SerializationManager
       _ib8s9qfi.Caption => 'Caption',
       _iyl9f96q.CaptionLine => 'CaptionLine',
       _iz7iy81t.Participant => 'Participant',
+      _ikzyj19i.Question => 'Question',
+      _iv234878.Reaction => 'Reaction',
       _ix383f3m.Room => 'Room',
       _ijbvo85z.Roster => 'Roster',
       _ => null,
@@ -187,6 +219,10 @@ class Protocol extends _isc.SerializationManager
         return 'CaptionLine';
       case _iz7iy81t.Participant():
         return 'Participant';
+      case _ikzyj19i.Question():
+        return 'Question';
+      case _iv234878.Reaction():
+        return 'Reaction';
       case _ix383f3m.Room():
         return 'Room';
       case _ijbvo85z.Roster():
@@ -224,6 +260,12 @@ class Protocol extends _isc.SerializationManager
     }
     if (dataClassName == 'Participant') {
       return deserialize<_iz7iy81t.Participant>(data['data']);
+    }
+    if (dataClassName == 'Question') {
+      return deserialize<_ikzyj19i.Question>(data['data']);
+    }
+    if (dataClassName == 'Reaction') {
+      return deserialize<_iv234878.Reaction>(data['data']);
     }
     if (dataClassName == 'Room') {
       return deserialize<_ix383f3m.Room>(data['data']);
