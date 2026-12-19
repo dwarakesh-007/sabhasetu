@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -7,6 +8,8 @@ import 'package:sabhasetu_client/sabhasetu_client.dart';
 import '../client.dart';
 import '../voice/audio_queue.dart';
 import '../widgets/brand.dart';
+
+enum _Link { connecting, live, retrying, ended }
 
 /// The listener's view: live captions in the chosen language.
 class ListenerScreen extends StatefulWidget {
@@ -25,12 +28,16 @@ class ListenerScreen extends StatefulWidget {
 }
 
 class _ListenerScreenState extends State<ListenerScreen> {
+  /// Newest first.
   final _captions = <Caption>[];
   StreamSubscription<Caption>? _sub;
-  String? _status = 'Connecting...';
+  Timer? _retry;
+  var _link = _Link.connecting;
+  int _attempts = 0;
   bool _showOriginal = false;
   bool _voice = false;
   bool _readAloud = false;
+  double _scale = 1;
   final _audio = AudioQueue();
 
   @override
@@ -45,35 +52,79 @@ class _ListenerScreenState extends State<ListenerScreen> {
         .catchError((Object _) {});
   }
 
+  @override
+  void dispose() {
+    _retry?.cancel();
+    _sub?.cancel();
+    _audio.clear();
+    super.dispose();
+  }
+
   void _toggleReadAloud() {
-    if (!_readAloud) _audio.unlock();
-    if (_readAloud) _audio.clear();
+    if (_readAloud) {
+      _audio.clear();
+    } else {
+      _audio.unlock();
+      // Read out the latest line straight away, so the listener knows it works.
+      if (_captions.isNotEmpty) _queue(_captions.first);
+    }
     setState(() => _readAloud = !_readAloud);
   }
 
+  void _queue(Caption c) {
+    _audio.add(
+      client.room
+          .speak(widget.room.code, c.seq, widget.language)
+          .then((b) => Uint8List.sublistView(b)),
+    );
+  }
+
+  void _onCaption(Caption c) {
+    _attempts = 0;
+    // A reconnect resends recent lines; keep each line once.
+    if (_captions.any((x) => x.seq == c.seq)) {
+      if (_link != _Link.live) setState(() => _link = _Link.live);
+      return;
+    }
+    final isNew = _captions.isEmpty || c.seq > _captions.first.seq;
+    setState(() {
+      _link = _Link.live;
+      _captions
+        ..add(c)
+        ..sort((a, b) => b.seq.compareTo(a.seq));
+    });
+    if (_readAloud && isNew) _queue(c);
+  }
+
   void _connect() {
+    _retry?.cancel();
     _sub?.cancel();
     _sub = client.room
         .listen(widget.room.code, widget.language)
         .listen(
-          (c) => setState(() {
-            _status = null;
-            _captions.insert(0, c);
-          }),
-          onError: (Object e) => setState(() => _status = 'Disconnected: $e'),
-          onDone: () => setState(() => _status = 'The talk has ended.'),
+          _onCaption,
+          onError: (Object e) => _scheduleRetry(e),
+          onDone: () {
+            if (mounted) setState(() => _link = _Link.ended);
+          },
         );
     Future.delayed(const Duration(seconds: 2), () {
-      if (mounted && _status == 'Connecting...') {
-        setState(() => _status = 'Live. Waiting for the speaker...');
+      if (mounted && _link == _Link.connecting) {
+        setState(() => _link = _Link.live);
       }
     });
   }
 
-  @override
-  void dispose() {
-    _sub?.cancel();
-    super.dispose();
+  void _scheduleRetry(Object e) {
+    if (!mounted) return;
+    if ('$e'.contains('is not live')) {
+      setState(() => _link = _Link.ended);
+      return;
+    }
+    _attempts++;
+    setState(() => _link = _Link.retrying);
+    final wait = Duration(seconds: (_attempts * 2).clamp(2, 15));
+    _retry = Timer(wait, _connect);
   }
 
   @override
@@ -83,74 +134,213 @@ class _ListenerScreenState extends State<ListenerScreen> {
       appBar: AppBar(
         title: Row(
           children: [
-            if (_status == null || _status!.startsWith('Live')) ...[
+            if (_link == _Link.live) ...[
               const LiveBadge(),
               const SizedBox(width: 10),
             ],
-            Flexible(child: Text(widget.room.title)),
+            Flexible(
+              child: Text(widget.room.title, overflow: TextOverflow.ellipsis),
+            ),
           ],
         ),
         actions: [
-          Center(child: Text(widget.languageName)),
-          if (_voice)
-            IconButton(
-              tooltip: _readAloud ? 'Stop reading aloud' : 'Read aloud',
-              onPressed: _toggleReadAloud,
-              icon: Icon(_readAloud ? Icons.volume_up : Icons.volume_off),
-            ),
           IconButton(
-            tooltip: 'Show original',
+            tooltip: 'Smaller text',
+            onPressed: _scale > 0.8
+                ? () => setState(() => _scale -= 0.15)
+                : null,
+            icon: const Icon(Icons.text_decrease),
+          ),
+          IconButton(
+            tooltip: 'Bigger text',
+            onPressed: _scale < 1.6
+                ? () => setState(() => _scale += 0.15)
+                : null,
+            icon: const Icon(Icons.text_increase),
+          ),
+          IconButton(
+            tooltip: _showOriginal ? 'Hide original' : 'Show original',
+            isSelected: _showOriginal,
             onPressed: () => setState(() => _showOriginal = !_showOriginal),
-            icon: Icon(_showOriginal ? Icons.translate : Icons.subtitles),
+            icon: const Icon(Icons.subtitles_outlined),
+            selectedIcon: const Icon(Icons.subtitles),
           ),
+          const SizedBox(width: 4),
         ],
       ),
-      body: Column(
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 820),
+            child: Column(
+              children: [
+                _statusBar(theme),
+                Expanded(child: _captionList(theme)),
+                if (_voice) _readAloudBar(theme),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _statusBar(ThemeData theme) {
+    final (IconData icon, String text, Color bg, Color fg) = switch (_link) {
+      _Link.connecting => (
+        Icons.sync,
+        'Connecting...',
+        theme.colorScheme.surfaceContainerHigh,
+        theme.colorScheme.onSurface,
+      ),
+      _Link.live => (
+        Icons.translate,
+        'Following in ${widget.languageName}',
+        theme.colorScheme.secondaryContainer,
+        theme.colorScheme.onSecondaryContainer,
+      ),
+      _Link.retrying => (
+        Icons.wifi_off,
+        'Connection lost. Reconnecting...',
+        theme.colorScheme.errorContainer,
+        theme.colorScheme.onErrorContainer,
+      ),
+      _Link.ended => (
+        Icons.check_circle_outline,
+        'The talk has ended. Thanks for listening.',
+        theme.colorScheme.tertiaryContainer,
+        theme.colorScheme.onTertiaryContainer,
+      ),
+    };
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
         children: [
-          if (_status != null)
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(
-                children: [
-                  Expanded(child: Text(_status!)),
-                  if (_status!.startsWith('Disconnected'))
-                    TextButton(onPressed: _connect, child: const Text('Retry')),
-                ],
-              ),
-            ),
+          Icon(icon, size: 18, color: fg),
+          const SizedBox(width: 10),
           Expanded(
-            child: ListView.builder(
-              reverse: true,
-              padding: const EdgeInsets.all(16),
-              itemCount: _captions.length,
-              itemBuilder: (_, i) {
-                final c = _captions[i];
-                final latest = i == 0;
-                return Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        c.text,
-                        style: latest
-                            ? theme.textTheme.headlineMedium?.copyWith(
-                                fontWeight: FontWeight.w600,
-                              )
-                            : theme.textTheme.titleMedium?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                      ),
-                      if (_showOriginal)
-                        Text(c.sourceText, style: theme.textTheme.bodySmall),
-                    ],
-                  ),
-                );
-              },
-            ),
+            child: Text(text, style: TextStyle(color: fg)),
           ),
+          if (_link == _Link.retrying)
+            TextButton(onPressed: _connect, child: const Text('Retry now')),
+          if (_link == _Link.ended)
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Done'),
+            ),
         ],
       ),
+    );
+  }
+
+  Widget _captionList(ThemeData theme) {
+    if (_captions.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.hearing,
+                size: 56,
+                color: theme.colorScheme.outline,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Waiting for the speaker...',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Lines appear here as soon as they speak.',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    return ListView.builder(
+      reverse: true,
+      padding: const EdgeInsets.all(16),
+      itemCount: _captions.length,
+      itemBuilder: (_, i) {
+        final c = _captions[i];
+        final latest = i == 0;
+        final style = latest
+            ? theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w600,
+                height: 1.35,
+              )
+            : theme.textTheme.titleMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                height: 1.35,
+              );
+        return AnimatedContainer(
+          duration: const Duration(milliseconds: 250),
+          margin: const EdgeInsets.symmetric(vertical: 6),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: latest
+                ? theme.colorScheme.primaryContainer.withValues(alpha: 0.45)
+                : theme.colorScheme.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(18),
+            border: latest
+                ? Border.all(color: theme.colorScheme.primary, width: 1.5)
+                : null,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                c.text,
+                style: style?.copyWith(
+                  fontSize: (style.fontSize ?? 16) * _scale,
+                ),
+              ),
+              if (_showOriginal && c.sourceText != c.text) ...[
+                const SizedBox(height: 6),
+                Text(
+                  c.sourceText,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontStyle: FontStyle.italic,
+                    color: theme.colorScheme.outline,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _readAloudBar(ThemeData theme) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+      child: _readAloud
+          ? FilledButton.tonalIcon(
+              onPressed: _toggleReadAloud,
+              icon: const Icon(Icons.volume_off),
+              label: const Text('Stop reading aloud'),
+            )
+          : FilledButton.icon(
+              onPressed: _toggleReadAloud,
+              icon: const Icon(Icons.volume_up),
+              label: Text('Read aloud in ${widget.languageName}'),
+            ),
     );
   }
 }

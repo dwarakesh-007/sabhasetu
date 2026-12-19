@@ -5,22 +5,12 @@ import 'package:flutter/material.dart';
 import 'client.dart';
 import 'screens/home_screen.dart';
 import 'screens/join_screen.dart';
+import 'widgets/brand.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeClient();
   runApp(const MyApp());
-}
-
-/// Builds a theme for the given [brightness].
-ThemeData _buildTheme(Brightness brightness) {
-  return ThemeData(
-    colorScheme: ColorScheme.fromSeed(
-      seedColor: const Color(0xFFE65100),
-      brightness: brightness,
-    ),
-    cardTheme: const CardThemeData(elevation: 1),
-  );
 }
 
 final String? _roomFromLink = () {
@@ -35,8 +25,9 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'SabhaSetu',
-      theme: _buildTheme(Brightness.light),
-      darkTheme: _buildTheme(Brightness.dark),
+      debugShowCheckedModeBanner: false,
+      theme: buildTheme(Brightness.light),
+      darkTheme: buildTheme(Brightness.dark),
       themeMode: ThemeMode.system,
       // A shared link like /?room=1234 opens the join screen with the code.
       home: _roomFromLink == null

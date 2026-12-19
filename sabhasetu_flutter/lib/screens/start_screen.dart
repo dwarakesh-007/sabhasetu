@@ -39,7 +39,11 @@ class _StartScreenState extends State<StartScreen> {
       _error = null;
     });
     try {
-      final room = await client.room.createRoom(_title.text, _language);
+      final title = _title.text.trim();
+      final room = await client.room.createRoom(
+        title.isEmpty ? 'Live talk' : title,
+        _language,
+      );
       if (!mounted) return;
       await Navigator.of(context).pushReplacement(
         MaterialPageRoute(
@@ -47,7 +51,7 @@ class _StartScreenState extends State<StartScreen> {
         ),
       );
     } catch (e) {
-      setState(() => _error = '$e');
+      setState(() => _error = friendlyError(e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -58,56 +62,61 @@ class _StartScreenState extends State<StartScreen> {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(title: const Text('Start a talk')),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 480),
-          child: ListView(
-            padding: const EdgeInsets.all(24),
-            shrinkWrap: true,
-            children: [
-              const Icon(Icons.record_voice_over, size: 48),
-              const SizedBox(height: 12),
-              Text(
-                'You get a code and a link to share with the audience.',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.titleMedium,
-              ),
-              const SizedBox(height: 24),
-              TextField(
-                controller: _title,
-                decoration: const InputDecoration(
-                  labelText: 'Talk title',
-                  hintText: 'e.g. Water saving in our ward',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 16),
-              LanguagePicker(
-                languages: _languages,
-                value: _language,
-                label: 'I will speak in',
-                onChanged: (v) => setState(() => _language = v),
-              ),
-              const SizedBox(height: 24),
-              FilledButton.icon(
-                onPressed: _busy ? null : _start,
-                icon: const Icon(Icons.play_arrow),
-                label: const Padding(
-                  padding: EdgeInsets.all(12),
-                  child: Text('Start talk'),
-                ),
-              ),
-              if (_error != null) ...[
-                const SizedBox(height: 16),
-                Text(
-                  _error!,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: theme.colorScheme.error),
-                ),
-              ],
-            ],
+      body: PageBody(
+        children: [
+          const _HeaderIcon(Icons.record_voice_over),
+          const SizedBox(height: 12),
+          Text(
+            'You get a code and a link to share with the audience.',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleMedium,
           ),
+          const SizedBox(height: 24),
+          TextField(
+            controller: _title,
+            textInputAction: TextInputAction.next,
+            decoration: const InputDecoration(
+              prefixIcon: Icon(Icons.title),
+              labelText: 'Talk title',
+              hintText: 'e.g. Water saving in our ward',
+            ),
+          ),
+          const SizedBox(height: 16),
+          LanguagePicker(
+            languages: _languages,
+            value: _language,
+            label: 'I will speak in',
+            onChanged: (v) => setState(() => _language = v),
+          ),
+          const SizedBox(height: 24),
+          FilledButton.icon(
+            onPressed: _busy ? null : _start,
+            icon: const Icon(Icons.play_arrow),
+            label: Text(_busy ? 'Starting...' : 'Start talk'),
+          ),
+          ErrorText(_error),
+        ],
+      ),
+    );
+  }
+}
+
+class _HeaderIcon extends StatelessWidget {
+  const _HeaderIcon(this.icon);
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Center(
+      child: Container(
+        width: 72,
+        height: 72,
+        decoration: BoxDecoration(
+          color: scheme.primaryContainer,
+          shape: BoxShape.circle,
         ),
+        child: Icon(icon, size: 36, color: scheme.onPrimaryContainer),
       ),
     );
   }

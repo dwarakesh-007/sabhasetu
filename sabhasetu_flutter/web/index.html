@@ -18,7 +18,9 @@
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
+  <meta name="description" content="SabhaSetu: every talk, in your language, live. Live captions and read-aloud in 10 Indian languages.">
+  <meta name="theme-color" content="#E65100">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
   <!--
     Uncomment the tag below to lay the app out underneath the parts of the
@@ -35,16 +37,26 @@
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="sabhasetu">
+  <meta name="apple-mobile-web-app-title" content="SabhaSetu">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
-  <title>sabhasetu</title>
+  <title>SabhaSetu: every talk, in your language</title>
   <link rel="manifest" href="manifest.json">
 </head>
-<body>
+<body style="margin:0;background:#FFF8F5">
+  <div id="splash" style="position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:system-ui,sans-serif;color:#5D4037">
+    <div style="width:72px;height:72px;border-radius:22px;background:linear-gradient(135deg,#FF8F00,#D84315);display:flex;align-items:center;justify-content:center;color:#fff;font-size:34px;font-weight:800">स</div>
+    <div style="margin-top:16px;font-size:22px;font-weight:800">SabhaSetu</div>
+    <div style="margin-top:6px;font-size:14px;opacity:.75">Loading...</div>
+  </div>
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      var s = document.getElementById('splash'); if (s) s.remove();
+    });
+  </script>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader

@@ -1,4 +1,4 @@
-﻿// ignore: deprecated_member_use
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -25,19 +25,8 @@ class _SpeakerScreenState extends State<SpeakerScreen> {
   final _sent = <CaptionLine>[];
   String? _error;
   bool _voice = false;
+  int _transcribing = 0;
   late final String _link = joinLink(widget.room.code);
-
-  Future<void> _copyLink() async {
-    await Clipboard.setData(ClipboardData(text: _link));
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Link copied. Share it with the audience.'),
-        ),
-      );
-    }
-  }
-
   late final MicChunker _mic = MicChunker(onChunk: _sendAudio);
 
   @override
@@ -57,17 +46,32 @@ class _SpeakerScreenState extends State<SpeakerScreen> {
     super.dispose();
   }
 
+  Future<void> _copyLink() async {
+    await Clipboard.setData(ClipboardData(text: _link));
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Link copied. Share it with the audience.'),
+        ),
+      );
+    }
+  }
+
   Future<void> _toggleMic() async {
     if (_mic.running) {
       await _mic.stop();
     } else if (!await _mic.start()) {
-      setState(() => _error = 'Microphone permission was refused.');
+      setState(
+        () => _error =
+            'The microphone was blocked. Allow it in the browser and try again.',
+      );
       return;
     }
-    setState(() {});
+    setState(() => _error = null);
   }
 
   Future<void> _sendAudio(Uint8List wav) async {
+    if (mounted) setState(() => _transcribing++);
     try {
       final line = await client.room.sendAudio(
         widget.room.code,
@@ -79,7 +83,9 @@ class _SpeakerScreenState extends State<SpeakerScreen> {
         _sent.insert(0, line);
       });
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted) setState(() => _error = friendlyError(e));
+    } finally {
+      if (mounted) setState(() => _transcribing--);
     }
   }
 
@@ -89,16 +95,37 @@ class _SpeakerScreenState extends State<SpeakerScreen> {
     _line.clear();
     try {
       final line = await client.room.sendLine(widget.room.code, text);
+      if (!mounted) return;
       setState(() {
         _error = null;
         _sent.insert(0, line);
       });
     } catch (e) {
-      setState(() => _error = '$e');
+      if (mounted) setState(() => _error = friendlyError(e));
     }
   }
 
   Future<void> _end() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('End this talk?'),
+        content: const Text(
+          'Listeners will stop getting new lines. This cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Keep going'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('End talk'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
     await _mic.stop();
     try {
       await client.room.endRoom(widget.room.code);
@@ -108,113 +135,290 @@ class _SpeakerScreenState extends State<SpeakerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final wide = MediaQuery.sizeOf(context).width >= 900;
+    final share = _SharePanel(
+      code: widget.room.code,
+      link: _link,
+      onCopy: _copyLink,
+      language: languageLabel(widget.languages, widget.room.speakerLanguage),
+      live: _mic.running,
+      compact: !wide,
+    );
+    final talk = Column(
+      children: [
+        Expanded(child: _transcript(context)),
+        _composer(context),
+      ],
+    );
     return Scaffold(
       appBar: AppBar(
+        // Leaving goes through "End talk", so listeners are told it ended.
+        automaticallyImplyLeading: false,
         title: Text(widget.room.title),
-        actions: [TextButton(onPressed: _end, child: const Text('End talk'))],
-      ),
-      body: Column(
-        children: [
-          Container(
-            width: double.infinity,
-            color: theme.colorScheme.primaryContainer,
-            padding: const EdgeInsets.all(20),
-            child: Wrap(
-              alignment: WrapAlignment.center,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 24,
-              runSpacing: 12,
-              children: [
-                Container(
-                  color: Colors.white,
-                  padding: const EdgeInsets.all(8),
-                  child: QrImageView(data: _link, size: 132),
-                ),
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Text('Audience scans the QR or joins with code'),
-                    Text(
-                      widget.room.code,
-                      style: theme.textTheme.displayMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 8,
-                      ),
-                    ),
-                    TextButton.icon(
-                      onPressed: _copyLink,
-                      icon: const Icon(Icons.link),
-                      label: Text(_link),
-                    ),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (_mic.running) ...[
-                          const LiveBadge(),
-                          const SizedBox(width: 8),
-                        ],
-                        Text(
-                          'Speaking in '
-                          '${languageLabel(widget.languages, widget.room.speakerLanguage)}',
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: ListView(
-              reverse: true,
-              padding: const EdgeInsets.all(16),
-              children: [
-                for (final l in _sent)
-                  ListTile(
-                    leading: Text('#${l.seq}'),
-                    title: Text(l.text),
-                  ),
-              ],
-            ),
-          ),
-          if (_error != null)
-            Text(_error!, style: TextStyle(color: theme.colorScheme.error)),
+        actions: [
           Padding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.only(right: 12),
+            child: OutlinedButton.icon(
+              onPressed: _end,
+              icon: const Icon(Icons.stop_circle_outlined),
+              label: const Text('End talk'),
+            ),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: wide
+            ? Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(width: 380, child: share),
+                  const VerticalDivider(width: 1),
+                  Expanded(child: talk),
+                ],
+              )
+            : Column(
+                children: [
+                  share,
+                  Expanded(child: talk),
+                ],
+              ),
+      ),
+    );
+  }
+
+  Widget _transcript(BuildContext context) {
+    final theme = Theme.of(context);
+    if (_sent.isEmpty && _transcribing == 0) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                _voice ? Icons.mic_none : Icons.chat_bubble_outline,
+                size: 48,
+                color: theme.colorScheme.outline,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                _voice
+                    ? 'Tap "Start speaking" and talk. Or type a line below.'
+                    : 'Type a line below to send it to everyone.',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    return ListView(
+      reverse: true,
+      padding: const EdgeInsets.all(16),
+      children: [
+        if (_transcribing > 0)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
             child: Row(
+              children: [
+                const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  'Turning your speech into text...',
+                  style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+                ),
+              ],
+            ),
+          ),
+        for (final l in _sent)
+          Card(
+            margin: const EdgeInsets.symmetric(vertical: 4),
+            child: ListTile(
+              leading: CircleAvatar(
+                radius: 16,
+                backgroundColor: theme.colorScheme.secondaryContainer,
+                child: Text('${l.seq}', style: const TextStyle(fontSize: 12)),
+              ),
+              title: Text(l.text, style: theme.textTheme.bodyLarge),
+              trailing: Text(
+                TimeOfDay.fromDateTime(l.createdAt.toLocal()).format(context),
+                style: theme.textTheme.bodySmall,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _composer(BuildContext context) {
+    final theme = Theme.of(context);
+    return Material(
+      color: theme.colorScheme.surfaceContainer,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (_error != null) ErrorText(_error),
+            const SizedBox(height: 8),
+            if (_voice) ...[
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: _mic.running
+                      ? theme.colorScheme.error
+                      : null,
+                  foregroundColor: _mic.running
+                      ? theme.colorScheme.onError
+                      : null,
+                ),
+                onPressed: _toggleMic,
+                icon: Icon(_mic.running ? Icons.stop : Icons.mic),
+                label: Text(
+                  _mic.running ? 'Stop speaking' : 'Start speaking',
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
+            Row(
               children: [
                 Expanded(
                   child: TextField(
                     controller: _line,
                     onSubmitted: (_) => _send(),
                     decoration: const InputDecoration(
-                      hintText: 'Say something to the audience',
+                      hintText: 'Or type a line for the audience',
+                      isDense: true,
                     ),
                   ),
                 ),
+                const SizedBox(width: 8),
                 IconButton.filled(
+                  tooltip: 'Send',
                   onPressed: _send,
                   icon: const Icon(Icons.send),
                 ),
-                if (_voice) ...[
-                  const SizedBox(width: 8),
-                  IconButton.filled(
-                    tooltip: _mic.running ? 'Stop the mic' : 'Talk live',
-                    style: IconButton.styleFrom(
-                      backgroundColor: _mic.running
-                          ? theme.colorScheme.error
-                          : null,
-                    ),
-                    onPressed: _toggleMic,
-                    icon: Icon(_mic.running ? Icons.mic_off : Icons.mic),
-                  ),
-                ],
               ],
             ),
-          ),
-        ],
+          ],
+        ),
       ),
+    );
+  }
+}
+
+/// The join code, QR and link the speaker shows the audience.
+class _SharePanel extends StatelessWidget {
+  const _SharePanel({
+    required this.code,
+    required this.link,
+    required this.onCopy,
+    required this.language,
+    required this.live,
+    required this.compact,
+  });
+  final String code;
+  final String link;
+  final VoidCallback onCopy;
+  final String language;
+  final bool live;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final qr = Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      padding: const EdgeInsets.all(10),
+      child: QrImageView(data: link, size: compact ? 112 : 220),
+    );
+    final details = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: compact
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.center,
+      children: [
+        Text(
+          'Join code',
+          style: theme.textTheme.labelLarge?.copyWith(
+            color: theme.colorScheme.onPrimaryContainer,
+          ),
+        ),
+        Text(
+          code,
+          style:
+              (compact
+                      ? theme.textTheme.displaySmall
+                      : theme.textTheme.displayLarge)
+                  ?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 6,
+                    color: theme.colorScheme.onPrimaryContainer,
+                  ),
+        ),
+        const SizedBox(height: 4),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (live) ...[const LiveBadge(), const SizedBox(width: 8)],
+            Flexible(
+              child: Text(
+                'Speaking in $language',
+                style: TextStyle(color: theme.colorScheme.onPrimaryContainer),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        FilledButton.tonalIcon(
+          style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
+          onPressed: onCopy,
+          icon: const Icon(Icons.link, size: 18),
+          label: const Text('Copy join link'),
+        ),
+      ],
+    );
+    return Container(
+      width: double.infinity,
+      color: theme.colorScheme.primaryContainer,
+      padding: const EdgeInsets.all(20),
+      child: compact
+          ? Row(
+              children: [
+                qr,
+                const SizedBox(width: 20),
+                Expanded(child: details),
+              ],
+            )
+          : SingleChildScrollView(
+              child: Column(
+                children: [
+                  const SizedBox(height: 12),
+                  Text(
+                    'Scan to follow in your language',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: theme.colorScheme.onPrimaryContainer,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  qr,
+                  const SizedBox(height: 20),
+                  details,
+                ],
+              ),
+            ),
     );
   }
 }

@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../client.dart';
 import '../widgets/brand.dart';
@@ -39,7 +40,11 @@ class _JoinScreenState extends State<JoinScreen> {
   Future<void> _lookUp(String code) async {
     final room = await client.room.joinRoom(code).catchError((_) => null);
     if (mounted) {
-      setState(() => _title = room == null ? null : 'Joining "${room.title}"');
+      setState(
+        () => _title = room == null
+            ? 'Talk $code has ended or the code is wrong.'
+            : 'Joining "${room.title}"',
+      );
     }
   }
 
@@ -65,7 +70,7 @@ class _JoinScreenState extends State<JoinScreen> {
         ),
       );
     } catch (e) {
-      setState(() => _error = '$e');
+      setState(() => _error = friendlyError(e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -76,61 +81,71 @@ class _JoinScreenState extends State<JoinScreen> {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(title: const Text('Join a talk')),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 480),
-          child: ListView(
-            padding: const EdgeInsets.all(24),
-            shrinkWrap: true,
-            children: [
-              const Icon(Icons.headphones, size: 48),
-              const SizedBox(height: 12),
-              Text(
-                _title ?? 'Enter the code on the speaker\'s screen',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.titleMedium,
-              ),
-              const SizedBox(height: 24),
-              TextField(
-                controller: _code,
-                keyboardType: TextInputType.number,
-                maxLength: 4,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.headlineMedium?.copyWith(
-                  letterSpacing: 12,
-                ),
-                decoration: const InputDecoration(
-                  labelText: '4-digit code',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 8),
-              LanguagePicker(
-                languages: _languages,
-                value: _language,
-                label: 'My language',
-                onChanged: (v) => setState(() => _language = v),
-              ),
-              const SizedBox(height: 24),
-              FilledButton.icon(
-                onPressed: _busy ? null : _join,
-                icon: const Icon(Icons.login),
-                label: const Padding(
-                  padding: EdgeInsets.all(12),
-                  child: Text('Join'),
-                ),
-              ),
-              if (_error != null) ...[
-                const SizedBox(height: 16),
-                Text(
-                  _error!,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: theme.colorScheme.error),
-                ),
-              ],
-            ],
+      body: PageBody(
+        children: [
+          const _HeaderIcon(Icons.headphones),
+          const SizedBox(height: 12),
+          Text(
+            _title ?? 'Enter the code on the speaker\'s screen',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleMedium,
           ),
+          const SizedBox(height: 24),
+          TextField(
+            controller: _code,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            autofocus: widget.code == null,
+            onChanged: (_) => setState(() {}),
+            onSubmitted: (_) {
+              if (_code.text.length == 4 && !_busy) _join();
+            },
+            maxLength: 4,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.headlineMedium?.copyWith(
+              letterSpacing: 12,
+            ),
+            decoration: const InputDecoration(
+              labelText: '4-digit code',
+              counterText: '',
+            ),
+          ),
+          const SizedBox(height: 8),
+          LanguagePicker(
+            languages: _languages,
+            value: _language,
+            label: 'My language',
+            onChanged: (v) => setState(() => _language = v),
+          ),
+          const SizedBox(height: 24),
+          FilledButton.icon(
+            onPressed: _busy || _code.text.length != 4 ? null : _join,
+            icon: const Icon(Icons.login),
+            label: Text(_busy ? 'Joining...' : 'Join talk'),
+          ),
+          ErrorText(_error),
+        ],
+      ),
+    );
+  }
+}
+
+class _HeaderIcon extends StatelessWidget {
+  const _HeaderIcon(this.icon);
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Center(
+      child: Container(
+        width: 72,
+        height: 72,
+        decoration: BoxDecoration(
+          color: scheme.primaryContainer,
+          shape: BoxShape.circle,
         ),
+        child: Icon(icon, size: 36, color: scheme.onPrimaryContainer),
       ),
     );
   }
