@@ -6,6 +6,7 @@ import 'package:sabhasetu_client/sabhasetu_client.dart';
 
 import '../client.dart';
 import '../voice/audio_queue.dart';
+import '../widgets/brand.dart';
 
 /// The listener's view: live captions in the chosen language.
 class ListenerScreen extends StatefulWidget {
@@ -80,7 +81,15 @@ class _ListenerScreenState extends State<ListenerScreen> {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.room.title),
+        title: Row(
+          children: [
+            if (_status == null || _status!.startsWith('Live')) ...[
+              const LiveBadge(),
+              const SizedBox(width: 10),
+            ],
+            Flexible(child: Text(widget.room.title)),
+          ],
+        ),
         actions: [
           Center(child: Text(widget.languageName)),
           if (_voice)
@@ -125,7 +134,9 @@ class _ListenerScreenState extends State<ListenerScreen> {
                       Text(
                         c.text,
                         style: latest
-                            ? theme.textTheme.headlineSmall
+                            ? theme.textTheme.headlineMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              )
                             : theme.textTheme.titleMedium?.copyWith(
                                 color: theme.colorScheme.onSurfaceVariant,
                               ),

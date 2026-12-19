@@ -1,0 +1,137 @@
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+
+import '../client.dart';
+import '../widgets/brand.dart';
+import 'listener_screen.dart';
+
+/// Listener setup: the room code (filled in from a shared link) and language.
+class JoinScreen extends StatefulWidget {
+  const JoinScreen({super.key, this.code});
+  final String? code;
+
+  @override
+  State<JoinScreen> createState() => _JoinScreenState();
+}
+
+class _JoinScreenState extends State<JoinScreen> {
+  Map<String, String> _languages = const {'te': 'Telugu'};
+  late final _code = TextEditingController(text: widget.code ?? '');
+  String _language = 'te';
+  String? _title;
+  String? _error;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    client.room
+        .languages()
+        .then((l) {
+          if (mounted) setState(() => _languages = l);
+        })
+        .catchError((Object e) {
+          if (mounted) setState(() => _error = 'Cannot reach the server.');
+        });
+    if (widget.code != null) _lookUp(widget.code!);
+  }
+
+  Future<void> _lookUp(String code) async {
+    final room = await client.room.joinRoom(code).catchError((_) => null);
+    if (mounted) {
+      setState(() => _title = room == null ? null : 'Joining "${room.title}"');
+    }
+  }
+
+  Future<void> _join() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final room = await client.room.joinRoom(_code.text.trim());
+      if (!mounted) return;
+      if (room == null) {
+        setState(() => _error = 'No live talk with code ${_code.text}.');
+        return;
+      }
+      await Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => ListenerScreen(
+            room: room,
+            language: _language,
+            languageName: languageLabel(_languages, _language),
+          ),
+        ),
+      );
+    } catch (e) {
+      setState(() => _error = '$e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Join a talk')),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 480),
+          child: ListView(
+            padding: const EdgeInsets.all(24),
+            shrinkWrap: true,
+            children: [
+              const Icon(Icons.headphones, size: 48),
+              const SizedBox(height: 12),
+              Text(
+                _title ?? 'Enter the code on the speaker\'s screen',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleMedium,
+              ),
+              const SizedBox(height: 24),
+              TextField(
+                controller: _code,
+                keyboardType: TextInputType.number,
+                maxLength: 4,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.headlineMedium?.copyWith(
+                  letterSpacing: 12,
+                ),
+                decoration: const InputDecoration(
+                  labelText: '4-digit code',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 8),
+              LanguagePicker(
+                languages: _languages,
+                value: _language,
+                label: 'My language',
+                onChanged: (v) => setState(() => _language = v),
+              ),
+              const SizedBox(height: 24),
+              FilledButton.icon(
+                onPressed: _busy ? null : _join,
+                icon: const Icon(Icons.login),
+                label: const Padding(
+                  padding: EdgeInsets.all(12),
+                  child: Text('Join'),
+                ),
+              ),
+              if (_error != null) ...[
+                const SizedBox(height: 16),
+                Text(
+                  _error!,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: theme.colorScheme.error),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

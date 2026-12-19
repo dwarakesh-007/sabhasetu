@@ -1,11 +1,12 @@
-import 'dart:typed_data';
-
-// ignore: deprecated_member_use
+﻿// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import 'package:sabhasetu_client/sabhasetu_client.dart';
 
 import '../client.dart';
 import '../voice/mic_chunker.dart';
+import '../widgets/brand.dart';
 
 /// The speaker's view: shows the join code and sends each line live.
 /// The speaker can type lines or turn on the live mic, which Gnani turns
@@ -24,6 +25,19 @@ class _SpeakerScreenState extends State<SpeakerScreen> {
   final _sent = <CaptionLine>[];
   String? _error;
   bool _voice = false;
+  late final String _link = joinLink(widget.room.code);
+
+  Future<void> _copyLink() async {
+    await Clipboard.setData(ClipboardData(text: _link));
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Link copied. Share it with the audience.'),
+        ),
+      );
+    }
+  }
+
   late final MicChunker _mic = MicChunker(onChunk: _sendAudio);
 
   @override
@@ -106,21 +120,47 @@ class _SpeakerScreenState extends State<SpeakerScreen> {
             width: double.infinity,
             color: theme.colorScheme.primaryContainer,
             padding: const EdgeInsets.all(20),
-            child: Column(
+            child: Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 24,
+              runSpacing: 12,
               children: [
-                const Text('Audience joins with code'),
-                Text(
-                  widget.room.code,
-                  style: theme.textTheme.displayMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 8,
-                  ),
+                Container(
+                  color: Colors.white,
+                  padding: const EdgeInsets.all(8),
+                  child: QrImageView(data: _link, size: 132),
                 ),
-                if (_mic.running)
-                  const Text('Mic is live. Captions follow every few seconds.'),
-                Text(
-                  'Speaking in '
-                  '${widget.languages[widget.room.speakerLanguage] ?? widget.room.speakerLanguage}',
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('Audience scans the QR or joins with code'),
+                    Text(
+                      widget.room.code,
+                      style: theme.textTheme.displayMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 8,
+                      ),
+                    ),
+                    TextButton.icon(
+                      onPressed: _copyLink,
+                      icon: const Icon(Icons.link),
+                      label: Text(_link),
+                    ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (_mic.running) ...[
+                          const LiveBadge(),
+                          const SizedBox(width: 8),
+                        ],
+                        Text(
+                          'Speaking in '
+                          '${languageLabel(widget.languages, widget.room.speakerLanguage)}',
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ],
             ),
