@@ -45,6 +45,17 @@
 
   <title>SabhaSetu: every talk, in your language</title>
   <link rel="manifest" href="manifest.json">
+  <!-- Start every big download at once instead of one after another. -->
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://sabhasetu.api.serverpod.space" crossorigin>
+  <link rel="preload" href="main.dart.js" as="script">
+  <link rel="preload" href="assets/AssetManifest.bin.json" as="fetch" crossorigin>
+  <link rel="preload" href="assets/FontManifest.json" as="fetch" crossorigin>
+  <link rel="preload" href="assets/assets/config.json" as="fetch" crossorigin>
+  <link rel="preload" href="assets/fonts/MaterialIcons-Regular.otf" as="fetch" crossorigin>
+  <link rel="preload" href="https://www.gstatic.com/flutter-canvaskit/95122026668d749d712dbdb069255e7385e5029f/chromium/canvaskit.wasm" as="fetch" crossorigin>
+
 </head>
 <body style="margin:0;background:#FFF8F5">
   <div id="splash" style="position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:system-ui,sans-serif;color:#5D4037">

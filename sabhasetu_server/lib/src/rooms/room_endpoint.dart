@@ -353,14 +353,15 @@ class RoomEndpoint extends Endpoint {
       return lines.take(5).map((l) => '• ${l.text}').join('\n');
     }
     final key = '${room.id}:${lines.length}:$language';
-    return _summaries[key] ??= Gnani.summarize(
-      session,
-      lines.map((l) => l.text).join('\n'),
-      language,
-    ).catchError((Object e) {
-      _summaries.remove(key);
-      throw e;
-    });
+    return _summaries[key] ??=
+        Gnani.summarize(
+          session,
+          lines.map((l) => l.text).join('\n'),
+          language,
+        ).catchError((Object e) {
+          _summaries.remove(key);
+          throw e;
+        });
   }
 
   /// Three simple multiple-choice questions about the seminar so far, in
@@ -382,35 +383,36 @@ class RoomEndpoint extends Endpoint {
       throw Exception('Voice is not set up on this server yet.');
     }
     final base = '${room.id}:${lines.length}';
-    final english = _quizzes['$base:en'] ??= _makeQuiz(
-      session,
-      lines.map((l) => l.text).join('\n'),
-    )..catchError((Object _) {
-        _quizzes.remove('$base:en');
-        return <QuizQuestion>[];
-      });
+    final english = _quizzes['$base:en'] ??=
+        _makeQuiz(
+          session,
+          lines.map((l) => l.text).join('\n'),
+        )..catchError((Object _) {
+          _quizzes.remove('$base:en');
+          return <QuizQuestion>[];
+        });
     if (language == 'en') return english;
     final key = '$base:$language';
-    return _quizzes[key] ??= () async {
-      final quiz = await english;
-      final name = supportedLanguages[language] ?? language;
-      final raw = await Gnani.chat(
-        session,
-        'Translate every "question" and "options" string in this JSON into '
+    return _quizzes[key] ??=
+        () async {
+          final quiz = await english;
+          final name = supportedLanguages[language] ?? language;
+          final raw = await Gnani.chat(
+            session,
+            'Translate every "question" and "options" string in this JSON into '
             '$name, in $name script, in simple words a farmer understands. '
             'Keep the JSON structure and "answer" numbers exactly. Output '
             'only the JSON.',
-        jsonEncode([for (final q in quiz) q.toJson()]),
-        maxTokens: 1200,
-      );
-      final translated = _parseQuiz(raw);
-      // Fall back to English if the translation lost its shape.
-      return translated.length == quiz.length ? translated : quiz;
-    }()
-      ..catchError((Object _) {
-        _quizzes.remove(key);
-        return <QuizQuestion>[];
-      });
+            jsonEncode([for (final q in quiz) q.toJson()]),
+            maxTokens: 1200,
+          );
+          final translated = _parseQuiz(raw);
+          // Fall back to English if the translation lost its shape.
+          return translated.length == quiz.length ? translated : quiz;
+        }()..catchError((Object _) {
+          _quizzes.remove(key);
+          return <QuizQuestion>[];
+        });
   }
 
   static Future<List<QuizQuestion>> _makeQuiz(
@@ -420,13 +422,15 @@ class RoomEndpoint extends Endpoint {
     final raw = await Gnani.chat(
       session,
       'You write a short quiz for farmers who just attended a seminar. '
-          'Write 3 multiple-choice questions in simple English about the '
-          'most useful advice in the transcript. Each has 3 short options. '
-          'Exactly one option is true according to the transcript; the '
-          'other two must be clearly wrong. Never use "according to the '
-          'transcript" in a question. Output only JSON: a list of '
-          '{"question": string, "options": [string, string, string], '
-          '"answer": index of the right option}.',
+      'Write 3 multiple-choice questions in simple English about the '
+      'most useful advice in the transcript. Each has 3 short options. '
+      'Ask about one fact per question. Exactly one option is true; '
+      'the other two must be clearly false (wrong numbers, wrong '
+      'actions, or the opposite advice), never other true facts from '
+      'the seminar. Do not mention "the transcript" or "the seminar" '
+      'in questions. Output only JSON: a list of '
+      '{"question": string, "options": [string, string, string], '
+      '"answer": index of the right option}.',
       transcript,
     );
     final quiz = _parseQuiz(raw);
@@ -439,7 +443,18 @@ class RoomEndpoint extends Endpoint {
           final order = List.generate(q.options.length, (i) => i)
             ..shuffle(random);
           return QuizQuestion(
-            question: q.question,
+            question: q.question
+                .replaceAll(
+                  RegExp(
+                    r',?\s*(according to|in|mentioned in) the transcript',
+                    caseSensitive: false,
+                  ),
+                  '',
+                )
+                .replaceAll(
+                  RegExp('transcript', caseSensitive: false),
+                  'seminar',
+                ),
             options: [for (final i in order) q.options[i]],
             answer: order.indexOf(q.answer),
           );
