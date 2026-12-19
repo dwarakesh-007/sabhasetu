@@ -19,6 +19,7 @@ import 'package:sabhasetu_client/src/protocol/rooms/caption.dart' as _idmj1fml;
 import 'package:sabhasetu_client/src/protocol/rooms/caption_line.dart'
     as _ihod32yy;
 import 'package:sabhasetu_client/src/protocol/rooms/room.dart' as _icakngu7;
+import 'package:sabhasetu_client/src/protocol/rooms/roster.dart' as _i2c9ufxq;
 import 'package:serverpod_auth_core_client/serverpod_auth_core_client.dart'
     as _iacc;
 import 'package:serverpod_auth_idp_client/serverpod_auth_idp_client.dart'
@@ -460,6 +461,47 @@ class EndpointRoom extends _isc.EndpointRef {
       'code': code,
       'seq': seq,
       'language': language,
+    },
+  );
+
+  /// Joins the room's people list as [name] and streams the list whenever
+  /// someone joins, leaves or starts speaking. Leaving the stream leaves the
+  /// room.
+  _ida.Stream<_i2c9ufxq.Roster> presence(
+    String code,
+    String id,
+    String name,
+    String role,
+    String language,
+  ) =>
+      caller.callStreamingServerEndpoint<
+        _ida.Stream<_i2c9ufxq.Roster>,
+        _i2c9ufxq.Roster
+      >(
+        'room',
+        'presence',
+        {
+          'code': code,
+          'id': id,
+          'name': name,
+          'role': role,
+          'language': language,
+        },
+        {},
+      );
+
+  /// Turns the green "speaking" ring on or off for participant [id].
+  _ida.Future<void> setSpeaking(
+    String code,
+    String id,
+    bool speaking,
+  ) => caller.callServerEndpoint<void>(
+    'room',
+    'setSpeaking',
+    {
+      'code': code,
+      'id': id,
+      'speaking': speaking,
     },
   );
 

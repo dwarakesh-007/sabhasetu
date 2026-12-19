@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../client.dart';
 import '../widgets/brand.dart';
+import '../widgets/people.dart';
 import 'speaker_screen.dart';
 
 /// Speaker setup: talk title and the language the speaker talks in.
@@ -16,6 +17,7 @@ class StartScreen extends StatefulWidget {
 class _StartScreenState extends State<StartScreen> {
   Map<String, String> _languages = const {'en': 'English'};
   final _title = TextEditingController();
+  final _name = TextEditingController(text: Me.name);
   String _language = 'en';
   String? _error;
   bool _busy = false;
@@ -34,6 +36,11 @@ class _StartScreenState extends State<StartScreen> {
   }
 
   Future<void> _start() async {
+    if (_name.text.trim().isEmpty) {
+      setState(() => _error = 'Please enter your name.');
+      return;
+    }
+    Me.name = _name.text;
     setState(() {
       _busy = true;
       _error = null;
@@ -67,11 +74,21 @@ class _StartScreenState extends State<StartScreen> {
           const _HeaderIcon(Icons.record_voice_over),
           const SizedBox(height: 12),
           Text(
-            'You get a code and a link to share with the audience.',
+            'You get a code and a link to share. Your mic turns on as soon as the talk starts.',
             textAlign: TextAlign.center,
             style: theme.textTheme.titleMedium,
           ),
           const SizedBox(height: 24),
+          TextField(
+            controller: _name,
+            textInputAction: TextInputAction.next,
+            textCapitalization: TextCapitalization.words,
+            decoration: const InputDecoration(
+              prefixIcon: Icon(Icons.person_outline),
+              labelText: 'Your name',
+            ),
+          ),
+          const SizedBox(height: 16),
           TextField(
             controller: _title,
             textInputAction: TextInputAction.next,

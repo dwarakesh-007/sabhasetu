@@ -6,12 +6,16 @@ import 'package:web/web.dart' as web;
 
 /// Plays MP3 clips one after another in the browser.
 class AudioQueue {
-  final _player = web.HTMLAudioElement();
+  /// One player for the whole app, so a tap on "Join" can unlock it.
+  static final _player = web.HTMLAudioElement();
+
+  /// Clips waiting beyond this are dropped, so read-aloud stays live.
+  static const _maxWaiting = 2;
   final _pending = <Future<Uint8List>>[];
   bool _playing = false;
 
   /// Unlocks audio playback. Call it from a tap, as browsers require.
-  void unlock() {
+  static void unlock() {
     _player.muted = true;
     _player.play().toDart.then((_) {}, onError: (_) {});
     _player.pause();
@@ -20,10 +24,16 @@ class AudioQueue {
 
   void add(Future<Uint8List> clip) {
     _pending.add(clip);
+    while (_pending.length > _maxWaiting) {
+      _pending.removeAt(0);
+    }
     if (!_playing) unawaited(_drain());
   }
 
-  void clear() => _pending.clear();
+  void clear() {
+    _pending.clear();
+    _player.pause();
+  }
 
   Future<void> _drain() async {
     _playing = true;

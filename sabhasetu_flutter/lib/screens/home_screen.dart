@@ -79,12 +79,13 @@ class HomeScreen extends StatelessWidget {
           const _Step(
             n: 2,
             title: 'Speech becomes text',
-            body: 'Gnani turns each few seconds of speech into text.',
+            body: 'Each time you pause, Gnani turns what you said into text.',
           ),
           const _Step(
             n: 3,
             title: 'Everyone gets their language',
-            body: 'Each listener reads it, or hears it, in their own language.',
+            body:
+                'Each listener hears it aloud and reads it, in their own language.',
           ),
           const SizedBox(height: 20),
           Card(

@@ -13,7 +13,27 @@ import '../translate/translator.dart';
 class RoomEndpoint extends Endpoint {
   static final _random = Random.secure();
 
-  static final _audioCache = <String, Uint8List>{};
+  /// Spoken lines, shared while they are still being made, so many
+  /// listeners of one language cause one Gnani call.
+  static final _audioCache = <String, Future<Uint8List>>{};
+
+  /// Who is in each live room, by room code and participant id.
+  static final _people = <String, Map<String, Participant>>{};
+
+  static String _presenceChannel(String code) => 'presence-$code';
+
+  static Roster _roster(String code) {
+    final people = _people[code]?.values.toList() ?? <Participant>[];
+    people.sort((a, b) {
+      if (a.role != b.role) return a.role == 'speaker' ? -1 : 1;
+      return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+    });
+    return Roster(participants: people);
+  }
+
+  static void _broadcastRoster(Session session, String code) {
+    session.messages.postMessage(_presenceChannel(code), _roster(code));
+  }
 
   static String _channel(String code) => 'room-$code';
 
@@ -118,17 +138,72 @@ class RoomEndpoint extends Endpoint {
     final key = '${room.id}:$seq:$language';
     var audio = _audioCache[key];
     if (audio == null) {
-      final line = await CaptionLine.db.findFirstRow(
-        session,
-        where: (t) => t.roomId.equals(room.id!) & t.seq.equals(seq),
-      );
-      if (line == null) throw Exception('No line $seq in room $code.');
-      final caption = await _toCaption(session, line, language);
-      audio = await Gnani.speak(session, caption.text, language);
+      audio = () async {
+        final line = await CaptionLine.db.findFirstRow(
+          session,
+          where: (t) => t.roomId.equals(room.id!) & t.seq.equals(seq),
+        );
+        if (line == null) throw Exception('No line $seq in room $code.');
+        final caption = await _toCaption(session, line, language);
+        return Gnani.speak(session, caption.text, language);
+      }();
       _audioCache[key] = audio;
+      audio.catchError((Object _) {
+        _audioCache.remove(key);
+        return Uint8List(0);
+      });
       if (_audioCache.length > 500) _audioCache.remove(_audioCache.keys.first);
     }
-    return ByteData.sublistView(audio);
+    return ByteData.sublistView(await audio);
+  }
+
+  /// Joins the room's people list as [name] and streams the list whenever
+  /// someone joins, leaves or starts speaking. Leaving the stream leaves the
+  /// room.
+  Stream<Roster> presence(
+    Session session,
+    String code,
+    String id,
+    String name,
+    String role,
+    String language,
+  ) async* {
+    final room = await _liveRoom(session, code);
+    final updates = session.messages.createStream<Roster>(
+      _presenceChannel(room.code),
+    );
+    final clean = name.trim().isEmpty ? 'Guest' : name.trim();
+    (_people[room.code] ??= {})[id] = Participant(
+      id: id,
+      name: clean.length > 32 ? clean.substring(0, 32) : clean,
+      role: role == 'speaker' ? 'speaker' : 'listener',
+      language: language,
+      speaking: false,
+    );
+    _broadcastRoster(session, room.code);
+    try {
+      yield _roster(room.code);
+      await for (final roster in updates) {
+        yield roster;
+      }
+    } finally {
+      _people[room.code]?.remove(id);
+      if (_people[room.code]?.isEmpty ?? false) _people.remove(room.code);
+      _broadcastRoster(session, room.code);
+    }
+  }
+
+  /// Turns the green "speaking" ring on or off for participant [id].
+  Future<void> setSpeaking(
+    Session session,
+    String code,
+    String id,
+    bool speaking,
+  ) async {
+    final person = _people[code]?[id];
+    if (person == null || person.speaking == speaking) return;
+    _people[code]![id] = person.copyWith(speaking: speaking);
+    _broadcastRoster(session, code);
   }
 
   /// Closes the room. Listeners stop receiving lines.

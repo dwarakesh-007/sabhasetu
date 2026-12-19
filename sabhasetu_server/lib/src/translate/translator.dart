@@ -21,7 +21,9 @@ const supportedLanguages = {
 /// Results are cached per line and language, so a room with 200 listeners
 /// translates each line once per language, not once per listener.
 class Translator {
-  static final Map<String, String> _cache = {};
+  /// Finished and in-flight translations, so listeners who ask at the same
+  /// moment share one Gnani call.
+  static final Map<String, Future<String>> _cache = {};
 
   static Future<String> translate(
     Session session, {
@@ -36,7 +38,8 @@ class Translator {
     final cached = _cache[key];
     if (cached != null) return cached;
 
-    final result = await _provider(session, text: text, from: from, to: to);
+
+    final result = _provider(session, text: text, from: from, to: to);
     _cache[key] = result;
     if (_cache.length > 5000) _cache.remove(_cache.keys.first);
     return result;

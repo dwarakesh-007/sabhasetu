@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../client.dart';
+import '../voice/audio_queue.dart';
 import '../widgets/brand.dart';
+import '../widgets/people.dart';
 import 'listener_screen.dart';
 
 /// Listener setup: the room code (filled in from a shared link) and language.
@@ -18,6 +20,7 @@ class JoinScreen extends StatefulWidget {
 class _JoinScreenState extends State<JoinScreen> {
   Map<String, String> _languages = const {'te': 'Telugu'};
   late final _code = TextEditingController(text: widget.code ?? '');
+  final _name = TextEditingController(text: Me.name);
   String _language = 'te';
   String? _title;
   String? _error;
@@ -49,6 +52,13 @@ class _JoinScreenState extends State<JoinScreen> {
   }
 
   Future<void> _join() async {
+    if (_name.text.trim().isEmpty) {
+      setState(() => _error = 'Please enter your name.');
+      return;
+    }
+    Me.name = _name.text;
+    // This tap lets the browser play the talk aloud straight away.
+    AudioQueue.unlock();
     setState(() {
       _busy = true;
       _error = null;
@@ -111,6 +121,18 @@ class _JoinScreenState extends State<JoinScreen> {
             ),
           ),
           const SizedBox(height: 8),
+          TextField(
+            controller: _name,
+            textCapitalization: TextCapitalization.words,
+            onSubmitted: (_) {
+              if (_code.text.length == 4 && !_busy) _join();
+            },
+            decoration: const InputDecoration(
+              prefixIcon: Icon(Icons.person_outline),
+              labelText: 'Your name',
+            ),
+          ),
+          const SizedBox(height: 16),
           LanguagePicker(
             languages: _languages,
             value: _language,

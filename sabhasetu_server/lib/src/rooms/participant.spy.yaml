@@ -1,0 +1,11 @@
+### Someone in a live room, shown as an avatar.
+class: Participant
+fields:
+  ### Random id the app picks for itself.
+  id: String
+  name: String
+  ### `speaker` or `listener`.
+  role: String
+  language: String
+  ### True while the speaker's mic hears speech.
+  speaking: bool

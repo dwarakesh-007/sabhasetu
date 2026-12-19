@@ -1,0 +1,4 @@
+### Everyone in a live room right now.
+class: Roster
+fields:
+  participants: List<Participant>

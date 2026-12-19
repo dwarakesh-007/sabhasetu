@@ -8,6 +8,7 @@ import 'package:sabhasetu_client/sabhasetu_client.dart';
 import '../client.dart';
 import '../voice/audio_queue.dart';
 import '../widgets/brand.dart';
+import '../widgets/people.dart';
 
 enum _Link { connecting, live, retrying, ended }
 
@@ -36,14 +37,30 @@ class _ListenerScreenState extends State<ListenerScreen> {
   int _attempts = 0;
   bool _showOriginal = false;
   bool _voice = false;
-  bool _readAloud = false;
+
+  /// On by default: the listener hears the talk live, no extra tap.
+  bool _readAloud = true;
+
+  /// Lines from before joining arrive first; only newer lines are read out.
+  bool _caughtUp = false;
+  List<Participant> _people = const [];
+  late final Presence _presence = Presence(
+    code: widget.room.code,
+    role: 'listener',
+    language: widget.language,
+    onChange: (p) {
+      if (mounted) setState(() => _people = p);
+    },
+  );
   double _scale = 1;
   final _audio = AudioQueue();
 
   @override
   void initState() {
     super.initState();
+    _presence; // Join the people list now.
     _connect();
+    Timer(const Duration(milliseconds: 1500), () => _caughtUp = true);
     client.room
         .voiceEnabled()
         .then((v) {
@@ -56,6 +73,7 @@ class _ListenerScreenState extends State<ListenerScreen> {
   void dispose() {
     _retry?.cancel();
     _sub?.cancel();
+    _presence.close();
     _audio.clear();
     super.dispose();
   }
@@ -64,7 +82,7 @@ class _ListenerScreenState extends State<ListenerScreen> {
     if (_readAloud) {
       _audio.clear();
     } else {
-      _audio.unlock();
+      AudioQueue.unlock();
       // Read out the latest line straight away, so the listener knows it works.
       if (_captions.isNotEmpty) _queue(_captions.first);
     }
@@ -93,7 +111,7 @@ class _ListenerScreenState extends State<ListenerScreen> {
         ..add(c)
         ..sort((a, b) => b.seq.compareTo(a.seq));
     });
-    if (_readAloud && isNew) _queue(c);
+    if (_readAloud && _voice && _caughtUp && isNew) _queue(c);
   }
 
   void _connect() {
@@ -175,6 +193,26 @@ class _ListenerScreenState extends State<ListenerScreen> {
             child: Column(
               children: [
                 _statusBar(theme),
+                if (_people.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxHeight: 130),
+                        child: SingleChildScrollView(
+                          child: PeopleGrid(
+                            people: _people,
+                            languages: {
+                              for (final e in nativeNames.entries)
+                                e.key: e.value,
+                            },
+                            size: 40,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 Expanded(child: _captionList(theme)),
                 if (_voice) _readAloudBar(theme),
               ],

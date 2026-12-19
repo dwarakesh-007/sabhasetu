@@ -19,11 +19,15 @@ import 'package:serverpod_client/serverpod_client.dart' as _isc;
 import 'greetings/greeting.dart' as _izw8z7ou;
 import 'rooms/caption.dart' as _ib8s9qfi;
 import 'rooms/caption_line.dart' as _iyl9f96q;
+import 'rooms/participant.dart' as _iz7iy81t;
 import 'rooms/room.dart' as _ix383f3m;
+import 'rooms/roster.dart' as _ijbvo85z;
 export 'greetings/greeting.dart';
 export 'rooms/caption.dart';
 export 'rooms/caption_line.dart';
+export 'rooms/participant.dart';
 export 'rooms/room.dart';
+export 'rooms/roster.dart';
 export 'client.dart';
 
 class Protocol extends _isc.SerializationManager
@@ -42,11 +46,16 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_izw8z7ou.Greeting>,
           _isc.getType<_ib8s9qfi.Caption>,
           _isc.getType<_iyl9f96q.CaptionLine>,
+          _isc.getType<_iz7iy81t.Participant>,
           _isc.getType<_ix383f3m.Room>,
+          _isc.getType<_ijbvo85z.Roster>,
           _isc.getType<_izw8z7ou.Greeting?>,
           _isc.getType<_ib8s9qfi.Caption?>,
           _isc.getType<_iyl9f96q.CaptionLine?>,
+          _isc.getType<_iz7iy81t.Participant?>,
           _isc.getType<_ix383f3m.Room?>,
+          _isc.getType<_ijbvo85z.Roster?>,
+          _isc.getType<List<_iz7iy81t.Participant>>,
           _isc.getType<Map<String, String>>,
         ],
         modules: const [
@@ -57,7 +66,9 @@ class Protocol extends _isc.SerializationManager
           'Greeting',
           'Caption',
           'CaptionLine',
+          'Participant',
           'Room',
+          'Roster',
         ],
       );
 
@@ -94,8 +105,14 @@ class Protocol extends _isc.SerializationManager
     if (t == _iyl9f96q.CaptionLine) {
       return _iyl9f96q.CaptionLine.fromJson(data) as T;
     }
+    if (t == _iz7iy81t.Participant) {
+      return _iz7iy81t.Participant.fromJson(data) as T;
+    }
     if (t == _ix383f3m.Room) {
       return _ix383f3m.Room.fromJson(data) as T;
+    }
+    if (t == _ijbvo85z.Roster) {
+      return _ijbvo85z.Roster.fromJson(data) as T;
     }
     if (t == _isc.getType<_izw8z7ou.Greeting?>()) {
       return (data != null ? _izw8z7ou.Greeting.fromJson(data) : null) as T;
@@ -106,8 +123,20 @@ class Protocol extends _isc.SerializationManager
     if (t == _isc.getType<_iyl9f96q.CaptionLine?>()) {
       return (data != null ? _iyl9f96q.CaptionLine.fromJson(data) : null) as T;
     }
+    if (t == _isc.getType<_iz7iy81t.Participant?>()) {
+      return (data != null ? _iz7iy81t.Participant.fromJson(data) : null) as T;
+    }
     if (t == _isc.getType<_ix383f3m.Room?>()) {
       return (data != null ? _ix383f3m.Room.fromJson(data) : null) as T;
+    }
+    if (t == _isc.getType<_ijbvo85z.Roster?>()) {
+      return (data != null ? _ijbvo85z.Roster.fromJson(data) : null) as T;
+    }
+    if (t == List<_iz7iy81t.Participant>) {
+      return (data as List)
+              .map((e) => deserialize<_iz7iy81t.Participant>(e))
+              .toList()
+          as T;
     }
     if (t == Map<String, String>) {
       return (data as Map).map(
@@ -133,7 +162,9 @@ class Protocol extends _isc.SerializationManager
       _izw8z7ou.Greeting => 'Greeting',
       _ib8s9qfi.Caption => 'Caption',
       _iyl9f96q.CaptionLine => 'CaptionLine',
+      _iz7iy81t.Participant => 'Participant',
       _ix383f3m.Room => 'Room',
+      _ijbvo85z.Roster => 'Roster',
       _ => null,
     };
   }
@@ -154,8 +185,12 @@ class Protocol extends _isc.SerializationManager
         return 'Caption';
       case _iyl9f96q.CaptionLine():
         return 'CaptionLine';
+      case _iz7iy81t.Participant():
+        return 'Participant';
       case _ix383f3m.Room():
         return 'Room';
+      case _ijbvo85z.Roster():
+        return 'Roster';
     }
     className = _iaic.Protocol().getClassNameForObject(data);
     if (className != null) {
@@ -187,8 +222,14 @@ class Protocol extends _isc.SerializationManager
     if (dataClassName == 'CaptionLine') {
       return deserialize<_iyl9f96q.CaptionLine>(data['data']);
     }
+    if (dataClassName == 'Participant') {
+      return deserialize<_iz7iy81t.Participant>(data['data']);
+    }
     if (dataClassName == 'Room') {
       return deserialize<_ix383f3m.Room>(data['data']);
+    }
+    if (dataClassName == 'Roster') {
+      return deserialize<_ijbvo85z.Roster>(data['data']);
     }
     if (dataClassName.startsWith('serverpod_auth_idp.')) {
       return _iaic.Protocol().deserializeByClassName({

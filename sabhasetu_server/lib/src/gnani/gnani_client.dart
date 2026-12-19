@@ -13,7 +13,8 @@ import '../translate/translator.dart';
 /// single queue. The key is read from Serverpod passwords as `gnaniApiKey`.
 class Gnani {
   static const _host = 'https://api.vachana.ai';
-  static Future<void> _queue = Future.value();
+  static final _waiting = <_Job>[];
+  static bool _busy = false;
 
   /// Voices from Timbre v3.0, picked per language from Gnani's suggestions.
   static const _voices = {
@@ -38,11 +39,33 @@ class Gnani {
 
   static String _locale(String code) => '$code-IN';
 
-  /// Runs [task] after every earlier Gnani call has finished.
-  static Future<T> _serial<T>(Future<T> Function() task) {
-    final result = _queue.then((_) => task());
-    _queue = result.then((_) {}, onError: (_) {});
-    return result;
+  /// Runs [task] when Gnani is free. Lower [priority] runs first, so the
+  /// speaker's speech-to-text (0) never waits behind translation (1) or
+  /// read-aloud audio (2).
+  static Future<T> _serial<T>(Future<T> Function() task, {int priority = 1}) {
+    final done = Completer<T>();
+    _waiting.add(
+      _Job(priority, () async {
+        try {
+          done.complete(await task());
+        } catch (e, st) {
+          done.completeError(e, st);
+        }
+      }),
+    );
+    // Stable sort: same priority keeps arrival order.
+    _sortJobs(_waiting);
+    unawaited(_pump());
+    return done.future;
+  }
+
+  static Future<void> _pump() async {
+    if (_busy) return;
+    _busy = true;
+    while (_waiting.isNotEmpty) {
+      await _waiting.removeAt(0).run();
+    }
+    _busy = false;
   }
 
   static Map<String, String> _headers(Session session) => {
@@ -54,7 +77,7 @@ class Gnani {
     Session session,
     Uint8List wav,
     String language,
-  ) => _serial(() async {
+  ) => _serial(priority: 0, () async {
     final request = http.MultipartRequest('POST', Uri.parse('$_host/stt/v3'))
       ..headers.addAll(_headers(session))
       ..fields['language_code'] = _locale(language)
@@ -120,7 +143,7 @@ class Gnani {
     Session session,
     String text,
     String language,
-  ) => _serial(() async {
+  ) => _serial(priority: 2, () async {
     final response = await http
         .post(
           Uri.parse('$_host/api/v1/tts/inference'),
@@ -160,3 +183,18 @@ class Gnani {
     return body;
   }
 }
+
+class _Job {
+  _Job(this.priority, this.run);
+  final int priority;
+  final Future<void> Function() run;
+  static int _next = 0;
+  final int order = _next++;
+}
+
+/// Sorts jobs by priority, then by arrival.
+void _sortJobs(List<_Job> jobs) => jobs.sort(
+  (a, b) => a.priority != b.priority
+      ? a.priority.compareTo(b.priority)
+      : a.order.compareTo(b.order),
+);

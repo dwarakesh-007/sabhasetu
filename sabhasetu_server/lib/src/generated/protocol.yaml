@@ -23,5 +23,7 @@ room:
   - voiceEnabled:
   - sendAudio:
   - speak:
+  - presence:
+  - setSpeaking:
   - endRoom:
   - listen:

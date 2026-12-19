@@ -7,6 +7,7 @@ import 'package:sabhasetu_client/sabhasetu_client.dart';
 import '../client.dart';
 import '../voice/mic_chunker.dart';
 import '../widgets/brand.dart';
+import '../widgets/people.dart';
 
 /// The speaker's view: shows the join code and sends each line live.
 /// The speaker can type lines or turn on the live mic, which Gnani turns
@@ -27,21 +28,38 @@ class _SpeakerScreenState extends State<SpeakerScreen> {
   bool _voice = false;
   int _transcribing = 0;
   late final String _link = joinLink(widget.room.code);
-  late final MicChunker _mic = MicChunker(onChunk: _sendAudio);
+  late final MicChunker _mic = MicChunker(
+    onChunk: _sendAudio,
+    onSpeaking: (v) => _presence.setSpeaking(v),
+  );
+  late final Presence _presence = Presence(
+    code: widget.room.code,
+    role: 'speaker',
+    language: widget.room.speakerLanguage,
+    onChange: (p) {
+      if (mounted) setState(() => _people = p);
+    },
+  );
+  List<Participant> _people = const [];
 
   @override
   void initState() {
     super.initState();
+    _presence; // Join the people list now.
     client.room
         .voiceEnabled()
         .then((v) {
-          if (mounted) setState(() => _voice = v);
+          if (!mounted) return;
+          setState(() => _voice = v);
+          // The speaker can talk straight away: the mic starts on its own.
+          if (v) _toggleMic();
         })
         .catchError((Object _) {});
   }
 
   @override
   void dispose() {
+    _presence.close();
     _mic.dispose();
     super.dispose();
   }
@@ -127,6 +145,7 @@ class _SpeakerScreenState extends State<SpeakerScreen> {
     );
     if (ok != true) return;
     await _mic.stop();
+    _presence.close();
     try {
       await client.room.endRoom(widget.room.code);
     } catch (_) {}
@@ -143,6 +162,12 @@ class _SpeakerScreenState extends State<SpeakerScreen> {
       language: languageLabel(widget.languages, widget.room.speakerLanguage),
       live: _mic.running,
       compact: !wide,
+      people: PeopleGrid(
+        people: _people,
+        languages: widget.languages,
+        size: wide ? 52 : 40,
+        textColor: Theme.of(context).colorScheme.onPrimaryContainer,
+      ),
     );
     final talk = Column(
       children: [
@@ -323,7 +348,9 @@ class _SharePanel extends StatelessWidget {
     required this.language,
     required this.live,
     required this.compact,
+    required this.people,
   });
+  final Widget people;
   final String code;
   final String link;
   final VoidCallback onCopy;
@@ -393,11 +420,21 @@ class _SharePanel extends StatelessWidget {
       color: theme.colorScheme.primaryContainer,
       padding: const EdgeInsets.all(20),
       child: compact
-          ? Row(
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                qr,
-                const SizedBox(width: 20),
-                Expanded(child: details),
+                Row(
+                  children: [
+                    qr,
+                    const SizedBox(width: 20),
+                    Expanded(child: details),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 150),
+                  child: SingleChildScrollView(child: people),
+                ),
               ],
             )
           : SingleChildScrollView(
@@ -416,6 +453,8 @@ class _SharePanel extends StatelessWidget {
                   qr,
                   const SizedBox(height: 20),
                   details,
+                  const SizedBox(height: 24),
+                  Align(alignment: Alignment.centerLeft, child: people),
                 ],
               ),
             ),
